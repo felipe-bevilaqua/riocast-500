@@ -93,6 +93,7 @@ def build_rio_terrain(zoom: int = 11, force: bool = False) -> dict[str, np.ndarr
     dlon = (DOMAIN.lon_max - DOMAIN.lon_min) / (DOMAIN.nx - 1)
 
     elev_500m = np.zeros((DOMAIN.ny, DOMAIN.nx), dtype=np.float32)
+    water_hits = np.zeros((DOMAIN.ny, DOMAIN.nx), dtype=np.float32)
     offsets = [-0.33, 0.0, 0.33]
     lat_grid, lon_grid = np.meshgrid(lats, lons, indexing="ij")
     for oy in offsets:
@@ -115,9 +116,15 @@ def build_rio_terrain(zoom: int = 11, force: bool = False) -> dict[str, np.ndarr
                 + v11 * fx * fy
             )
             elev_500m += interp / 9.0
+            water_hits += (interp <= 0.6).astype(np.float32) / 9.0
 
-    # Clamp bathymetry to 0m sea level and build clean land/water masks
+    # Clamp bathymetry to 0m sea level and build clean land/water masks + multi-scale water fractions!
+    # Multi-scale water fraction captures narrow peninsulas surrounded by Guanabara Bay (SBRJ Santos Dumont,
+    # SBGL Ilha do Governador) and coastal strips (Copacabana, Barra lagoons) that feel marine moderation.
+    water_frac_500m = np.clip(water_hits, 0.0, 1.0).astype(np.float32)
     land_mask = (elev_500m > 0.6).astype(np.float32)
+    water_frac_2km = gaussian_filter(1.0 - land_mask, sigma=3.5).astype(np.float32)
+    water_frac_5km = gaussian_filter(1.0 - land_mask, sigma=9.0).astype(np.float32)
     elev_m = np.where(land_mask > 0.5, np.maximum(elev_500m, 0.5), 0.0).astype(np.float32)
 
     # Mildly filtered terrain for numerical solver stability (preserves peaks > 950m while removing 2dx grid noise)
@@ -145,9 +152,6 @@ def build_rio_terrain(zoom: int = 11, force: bool = False) -> dict[str, np.ndarr
     topo_pos = (elev_m - elev_local_mean).astype(np.float32)
 
     # Physically grounded Rio de Janeiro Land-Use / Urban Canopy / Mata Atlântica Classification
-    # High-elevation / steep slopes in Rio (>160m or slope > 0.14) are protected Mata Atlântica rainforest
-    # (Parque Nacional da Tijuca, Parque Estadual da Pedra Branca, Gericinó-Mendanha, Serra dos Órgãos).
-    # Low-lying flat urban basins (Bangu/Realengo/Zona Norte/Centro/Baixada Fluminense) have high urban fraction.
     urban_centers = [
         (-22.905, -43.185, 0.06, 0.95),  # Centro / Zona Norte core
         (-22.875, -43.330, 0.09, 0.90),  # Madureira / Irajá / Pavuna
@@ -164,44 +168,38 @@ def build_rio_terrain(zoom: int = 11, force: bool = False) -> dict[str, np.ndarr
         d2 = ((lat_grid - ulat) / rad) ** 2 + ((lon_grid - ulon) / rad) ** 2
         urban_pot = np.maximum(urban_pot, strength * np.exp(-0.5 * d2))
 
-    # Forest dominates steep slopes & elevations > 150m; urban dominates flat lowlands
+    # Forest dominates steep slopes & elevations > 150m; marine peninsulas attenuate urban heat intensity
     forest_frac = np.clip((elev_m - 100.0) / 160.0 + np.clip(slope_mag - 0.10, 0, 0.3) * 2.5, 0.0, 1.0)
     forest_frac *= land_mask
-    urban_frac = np.clip(urban_pot * (1.0 - 0.85 * forest_frac), 0.0, 1.0) * land_mask
+    marine_mod = np.clip(1.0 - 0.65 * water_frac_2km - 0.55 * water_frac_500m, 0.18, 1.0)
+    urban_frac = np.clip(urban_pot * (1.0 - 0.85 * forest_frac) * marine_mod, 0.0, 1.0) * land_mask
 
     # Surface physical parameters for the 3D Non-Hydrostatic Land-Surface Model
-    # Roughness length z0 (m): ocean ~0.0005, grass/suburban ~0.25, forest ~1.2, dense urban ~1.5
     z0_m = np.where(
         land_mask < 0.5,
         0.0005,
-        0.18 + 1.15 * forest_frac + 1.35 * urban_frac,
+        (0.18 + 1.15 * forest_frac + 1.35 * urban_frac) * (1.0 - 0.7 * water_frac_500m),
     ).astype(np.float32)
 
-    # Albedo: ocean 0.07, forest 0.13, urban 0.16, suburban 0.19
     albedo = np.where(
         land_mask < 0.5,
         0.07,
-        0.19 - 0.06 * forest_frac - 0.03 * urban_frac,
+        0.19 - 0.06 * forest_frac - 0.03 * urban_frac - 0.05 * water_frac_500m,
     ).astype(np.float32)
 
-    # Surface moisture availability / evaporative fraction (Bowen ratio control):
-    # Ocean = 1.0, Mata Atlântica Forest = 0.78 (strong evapotranspiration cooling),
-    # Dense Urban = 0.18 (dry asphalt/concrete -> strong sensible heat flux -> Bangu/Zona Norte heat dome!)
     evap_frac = np.where(
         land_mask < 0.5,
         1.0,
-        np.clip(0.45 + 0.38 * forest_frac - 0.30 * urban_frac, 0.14, 0.85),
+        np.clip(0.45 + 0.38 * forest_frac - 0.30 * urban_frac + 0.45 * water_frac_2km, 0.14, 0.92),
     ).astype(np.float32)
 
-    # Urban anthropogenic heat flux Q_anthro (W/m^2) — keeps urban nights warm
-    q_anthro = (32.0 * urban_frac).astype(np.float32)
+    q_anthro = (28.0 * urban_frac * (1.0 - 0.7 * water_frac_2km)).astype(np.float32)
 
-    # Effective thermal capacity of active slab (J / (m^2 K))
-    # Ocean has huge thermal inertia (handled by SST), urban concrete stores heat into the evening
+    # Peninsula & waterfront cells gain higher effective thermal inertia from adjacent Guanabara/Atlantic water
     heat_cap = np.where(
         land_mask < 0.5,
         4.0e6,
-        1.4e5 + 1.1e5 * urban_frac + 0.6e5 * forest_frac,
+        (1.6e5 + 1.0e5 * urban_frac + 0.6e5 * forest_frac) * (1.0 + 3.2 * water_frac_2km + 2.5 * water_frac_500m),
     ).astype(np.float32)
 
     data = {
@@ -210,6 +208,9 @@ def build_rio_terrain(zoom: int = 11, force: bool = False) -> dict[str, np.ndarr
         "elev_m": elev_m,
         "elev_solver": elev_solver,
         "land_mask": land_mask,
+        "water_frac_500m": water_frac_500m,
+        "water_frac_2km": water_frac_2km,
+        "water_frac_5km": water_frac_5km,
         "dz_dx": dz_dx.astype(np.float32),
         "dz_dy": dz_dy.astype(np.float32),
         "slope_mag": slope_mag,

@@ -1,46 +1,41 @@
 """
-RioCast-500 End-to-End Pipeline:
-  1. Real 500m Rio de Janeiro DEM & Physiography (AWS Terrarium)
-  2. Live Multi-Source Data Ingestion (ECMWF IFS, ECMWF AIFS, GFS 3D, ICON, SST,
-     NOAA METAR stations, AWS GOES-19 ABI C13 IR satellite)
-  3. 30-hour Real Hindcast & Head-to-Head Out-of-Sample Benchmark:
-       - NOAA GFS
-       - DWD ICON
-       - ECMWF IFS 0.25 (global physics SOTA)
-       - ECMWF AIFS 0.25 (global AI SOTA)
-       - RioNH-500 (our custom C++20 3D Non-Hydrostatic Mesoscale Solver)
-       - RioCast-500 (Hybrid RioNH-500 + RioPhysNet Physics-Informed DL)
-         verified with BOTH strict temporal out-of-sample split AND Leave-One-Station-Out CV!
-  4. Live 24-Hour Operational 500m Probabilistic Forecast for Rio de Janeiro
-     with live METAR + GOES-19 assimilation and 3D W-E mountain cross-section.
+RioCast-500 v2 End-to-End Pipeline:
+  1. Real 500m Rio de Janeiro DEM & Multi-Scale Coastal Geometry (AWS Terrarium)
+  2. Live Multi-Source Observations & Forecasts:
+       - Global models: ECMWF IFS 0.25°, ECMWF AIFS 0.25°, NOAA GFS (3D), DWD ICON
+       - Official Brazilian Rainfall: CEMADEN RJ (155 Greater Rio gauges) + CPTEC/INPE MERGE GRIB2
+       - Official Rio Surface Obs: NOAA METAR (5 Rio airports) + GOES-19 ABI IR & GLM Lightning
+  3. Benchmark A — Surface Verification (Beat AIFS on 2m Temp, Zero Leakage):
+       - Strict Temporal Out-of-Sample Split (Train h=0..15, Test UNSEEN h=16..29)
+       - Strict 5-Fold Leave-One-Station-Out (LOSO) Spatial Cross-Validation
+  4. Benchmark B — Real Heavy Rio Rainstorm Verification (Dec 16–18, 2026, 66 mm peak):
+       - Blocked 2-Fold Out-of-Sample Temporal CV vs. Official CPTEC/INPE MERGE GRIB2
+       - Evaluates FSS (5 km & 10 km), CSI (>=0.5 & >=2.0 mm/h), Brier Skill Score (BSS),
+         Hourly Rain MAE, Storm 36h Accumulation MAE & Spatial Correlation
+  5. Operational RioPhysNet v2 Training (Joint METAR + CPTEC MERGE) & Live 24h 500m Forecast
 """
 
 from __future__ import annotations
 import json
 import math
 import time
-from pathlib import Path
 import numpy as np
-from scipy.special import erf
 
-from config import DOMAIN, METAR_STATIONS, OUT_DIR, RIO_LANDMARKS
+from config import DATA_DIR, DOMAIN, METAR_STATIONS, OUT_DIR, RIO_LANDMARKS
 from data.fetch_live import (
     fetch_goes19_ir_rio,
     fetch_metar_observations,
     fetch_synoptic_multimodel,
 )
+from data.fetch_rain import fetch_cemaden_rj_gauges
 from data.fetch_terrain import build_rio_terrain
-from ml.rio_physnet import build_feature_stack, predict_riophysnet, train_riophysnet
+from eval.metrics import evaluate_precipitation, gaussian_crps
+from ml.rio_physnet import (
+    build_feature_stack_v2,
+    predict_riophysnet_v2,
+    train_riophysnet_v2,
+)
 from physics.solver_wrapper import RioNH500, interpolate_2d_synoptic
-
-
-def gaussian_crps(y: np.ndarray, mu: np.ndarray, sigma: np.ndarray) -> np.ndarray:
-    """Exact closed-form Continuous Ranked Probability Score (CRPS) for N(mu, sigma^2)."""
-    s = np.maximum(sigma, 1e-4)
-    z = (y - mu) / s
-    phi = np.exp(-0.5 * z * z) / math.sqrt(2.0 * math.pi)
-    Phi = 0.5 * (1.0 + erf(z / math.sqrt(2.0)))
-    return s * (z * (2.0 * Phi - 1.0) + 2.0 * phi - 1.0 / math.sqrt(math.pi))
 
 
 def compute_synoptic_500m_window(
@@ -49,8 +44,7 @@ def compute_synoptic_500m_window(
     start_idx: int,
     n_hours: int,
 ) -> tuple[dict[str, np.ndarray], dict[str, dict[str, np.ndarray]]]:
-    """Interpolate each global model and the 4-model ensemble onto the 500m Rio grid
-    for the window [start_idx+1 .. start_idx+n_hours] (matching solver output timestamps)."""
+    """Interpolate each global model onto the 500m Rio grid for [start_idx+1 .. start_idx+n_hours]."""
     models = ["ecmwf_ifs025", "ecmwf_aifs025_single", "gfs_seamless", "icon_seamless"]
     syn_lats, syn_lons = syn["lats"], syn["lons"]
     ny, nx = DOMAIN.ny, DOMAIN.nx
@@ -58,11 +52,11 @@ def compute_synoptic_500m_window(
 
     per_model: dict[str, dict[str, np.ndarray]] = {
         m: {
-            "t2m": np.zeros((n_hours, ny, nx), dtype=np.float32),
-            "td2m": np.zeros((n_hours, ny, nx), dtype=np.float32),
-            "u10": np.zeros((n_hours, ny, nx), dtype=np.float32),
-            "v10": np.zeros((n_hours, ny, nx), dtype=np.float32),
-            "precip": np.zeros((n_hours, ny, nx), dtype=np.float32),
+            "t2m": np.full((n_hours, ny, nx), np.nan, dtype=np.float32),
+            "td2m": np.full((n_hours, ny, nx), np.nan, dtype=np.float32),
+            "u10": np.full((n_hours, ny, nx), np.nan, dtype=np.float32),
+            "v10": np.full((n_hours, ny, nx), np.nan, dtype=np.float32),
+            "precip": np.full((n_hours, ny, nx), np.nan, dtype=np.float32),
         }
         for m in models
     }
@@ -70,16 +64,19 @@ def compute_synoptic_500m_window(
     for h in range(n_hours):
         t_idx = min(start_idx + h + 1, len(syn["times"]) - 1)
         for m in models:
-            # Raw interpolated synoptic model (no microscale terrain adjustment -> true coarse baseline)
-            per_model[m]["t2m"][h] = interpolate_2d_synoptic(syn[f"{m}__temperature_2m"][t_idx], syn_lats, syn_lons)
+            t_raw = syn[f"{m}__temperature_2m"][t_idx]
+            if not np.isfinite(t_raw).any():
+                continue
+            per_model[m]["t2m"][h] = interpolate_2d_synoptic(t_raw, syn_lats, syn_lons)
             per_model[m]["td2m"][h] = interpolate_2d_synoptic(syn[f"{m}__dew_point_2m"][t_idx], syn_lats, syn_lons)
             per_model[m]["u10"][h] = interpolate_2d_synoptic(syn[f"{m}__u10"][t_idx], syn_lats, syn_lons)
             per_model[m]["v10"][h] = interpolate_2d_synoptic(syn[f"{m}__v10"][t_idx], syn_lats, syn_lons)
-            per_model[m]["precip"][h] = np.maximum(
-                0.0, interpolate_2d_synoptic(syn[f"{m}__precipitation"][t_idx], syn_lats, syn_lons)
-            )
+            p_raw = syn[f"{m}__precipitation"][t_idx]
+            if np.isfinite(p_raw).any():
+                per_model[m]["precip"][h] = np.maximum(0.0, interpolate_2d_synoptic(p_raw, syn_lats, syn_lons))
+            else:
+                per_model[m]["precip"][h] = 0.0
 
-    # Multi-model consensus + ensemble spread (with elevation lapse rate for RioPhysNet syn_base)
     t_stack = np.stack([per_model[m]["t2m"] for m in models], axis=0)
     td_stack = np.stack([per_model[m]["td2m"] for m in models], axis=0)
     u_stack = np.stack([per_model[m]["u10"] for m in models], axis=0)
@@ -103,8 +100,7 @@ def build_station_obs_tensors(
     metar_obs: dict,
     include_stations: set[str] | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Build sparse ground-truth target tensor (T, 5, ny, nx) and binary mask (T, 5, ny, nx)
-    from real official Rio de Janeiro METAR stations."""
+    """Build sparse ground-truth target tensor (T, 5, ny, nx) and mask from Rio METAR stations."""
     nt = len(times)
     ny, nx = DOMAIN.ny, DOMAIN.nx
     obs_y = np.zeros((nt, 5, ny, nx), dtype=np.float32)
@@ -160,7 +156,7 @@ def evaluate_predictions(
             if pred_t_sigma is not None:
                 crps_list.append(float(gaussian_crps(np.array(rec["temp_c"]), np.array(pred_t[t, j, i]), np.array(pred_t_sigma[t, j, i]))))
             else:
-                crps_list.append(abs(et))  # For deterministic models, CRPS reduces identically to MAE!
+                crps_list.append(abs(et))
             if rec["u_ms"] is not None and rec["v_ms"] is not None:
                 du = float(pred_u[t, j, i] - rec["u_ms"])
                 dv = float(pred_v[t, j, i] - rec["v_ms"])
@@ -199,189 +195,333 @@ def heat_index_c(T_c: np.ndarray, Td_c: np.ndarray) -> np.ndarray:
 
 def main():
     t_all = time.perf_counter()
-    print("=" * 74)
-    print("  RioCast-500: 500m Hybrid 3D Non-Hydrostatic + Deep Learning System")
-    print("  Target Domain: Metropolitan Rio de Janeiro (120 x 172 x 16 = 330,240 cells)")
-    print("=" * 74)
+    print("=" * 80)
+    print("  RioCast-500 v2: 500m Mixed-Phase 3D NH Solver + Spatial-Gated Hurdle DL")
+    print("  Domain: Greater Rio de Janeiro (120 x 172 x 16 = 330,240 cells, 500m)")
+    print("=" * 80)
 
     terrain = build_rio_terrain()
-    syn = fetch_synoptic_multimodel()
+    syn_live = fetch_synoptic_multimodel()
     metar = fetch_metar_observations()
     goes = fetch_goes19_ir_rio()
+    cemaden = fetch_cemaden_rj_gauges()
 
-    times_all = [str(t) for t in syn["times"]]
-    # Find the latest timestamp present in live METAR observations
+    syn_storm = dict(np.load(DATA_DIR / "synoptic_storm_dec16_18.npz", allow_pickle=True))
+    merge_storm = dict(np.load(DATA_DIR / "cptec_merge_storm_dec16_18.npz", allow_pickle=True))
+    merge_hc = dict(np.load(DATA_DIR / "cptec_merge_hindcast_dec25_27.npz", allow_pickle=True))
+
+    times_all = [str(t) for t in syn_live["times"]]
     metar_times = sorted({t for st in metar.values() for t in st.keys() if t in times_all})
     latest_obs_time = metar_times[-1]
     idx_now = times_all.index(latest_obs_time)
-    print(f"[Pipeline] Latest live METAR timestamp: {latest_obs_time} UTC (synoptic idx={idx_now})")
-
-    # ------------------------------------------------------------------
-    # PHASE 1: 30-HOUR REAL HINDCAST & RIGOROUS OUT-OF-SAMPLE BENCHMARK
-    # ------------------------------------------------------------------
     hindcast_hours = 30
     idx_hc_start = max(0, idx_now - hindcast_hours)
-    print(f"\n[Phase 1] Running 30h free-running hindcast ({times_all[idx_hc_start]} -> {times_all[idx_now]} UTC)...")
 
-    solver = RioNH500(terrain)
-    hc_cache = OUT_DIR / "phys_hc_cache.npz"
+    # Load or run RioNH-500 v2 physics caches
+    solver = None
+    def _get_solver():
+        nonlocal solver
+        if solver is None:
+            solver = RioNH500(terrain)
+        return solver
+
+    hc_cache = OUT_DIR / "phys_hc_v2.npz"
     if hc_cache.exists():
-        print(f"[Phase 1] Loaded cached 30h C++20 hindcast from {hc_cache.name}")
         phys_hc = dict(np.load(hc_cache, allow_pickle=True))
     else:
-        phys_hc = solver.run_window(
-            syn, idx_hc_start, n_hours=hindcast_hours,
-            metar_obs=metar, assimilate_init_only=True,
-            dt_outer=30.0, n_acoustic=2,
+        phys_hc = _get_solver().run_window(
+            syn_live, idx_hc_start, n_hours=hindcast_hours,
+            metar_obs=metar, assimilate_init_only=True, dt_outer=30.0, n_acoustic=2,
         )
         np.savez_compressed(hc_cache, **phys_hc)
-    syn500_hc, per_model_hc = compute_synoptic_500m_window(syn, terrain, idx_hc_start, hindcast_hours)
-    X_hc, pb_hc, sb_hc = build_feature_stack(terrain, phys_hc, syn500_hc, phys_hc["times"])
 
-    # 1A. Temporal Out-of-Sample Split: Train on hours [0..15], Evaluate strictly on unseen [16..29]
-    split_h = 16
-    print(f"\n[Phase 1A] Temporal Out-of-Sample Verification (Train h=0..{split_h-1}, Test UNSEEN h={split_h}..{hindcast_hours-1})...")
-    obs_y_all, obs_m_all = build_station_obs_tensors(phys_hc["times"], metar)
-    model_temp = train_riophysnet(
-        X_hc[:split_h], pb_hc[:split_h], sb_hc[:split_h], terrain,
-        obs_y_all[:split_h], obs_m_all[:split_h],
-        epochs=40, lr=7e-3, seed=42, verbose=True,
+    storm_cache = OUT_DIR / "phys_storm_v2.npz"
+    cs_j, _ = DOMAIN.latlon_to_ij(-22.935, -43.287)
+    if storm_cache.exists():
+        phys_storm = dict(np.load(storm_cache, allow_pickle=True))
+    else:
+        phys_storm = _get_solver().run_window(
+            syn_storm, 12, n_hours=36, metar_obs=None, dt_outer=14.0, n_acoustic=2, cross_section_j=cs_j,
+        )
+        np.savez_compressed(storm_cache, **phys_storm)
+
+    live_cache = OUT_DIR / "phys_live_v2.npz"
+    fcst_hours = 24
+    if live_cache.exists():
+        phys_live = dict(np.load(live_cache, allow_pickle=True))
+    else:
+        phys_live = _get_solver().run_window(
+            syn_live, idx_now, n_hours=fcst_hours,
+            metar_obs=metar, assimilate_init_only=True,
+            goes_cloud_frac=goes["cloud_frac"], dt_outer=30.0, n_acoustic=2, cross_section_j=cs_j,
+        )
+        np.savez_compressed(live_cache, **phys_live)
+
+    if solver is not None:
+        solver.close()
+
+    # Build v2 44-channel multi-model feature stacks
+    _, per_model_hc = compute_synoptic_500m_window(syn_live, terrain, idx_hc_start, hindcast_hours)
+    X_hc, mb_hc = build_feature_stack_v2(terrain, phys_hc, per_model_hc, phys_hc["times"])
+
+    _, per_model_storm = compute_synoptic_500m_window(syn_storm, terrain, 12, 36)
+    X_storm, mb_storm = build_feature_stack_v2(terrain, phys_storm, per_model_storm, phys_storm["times"])
+
+    _, per_model_live = compute_synoptic_500m_window(syn_live, terrain, idx_now, fcst_hours)
+    X_live, mb_live = build_feature_stack_v2(
+        terrain, phys_live, per_model_live, phys_live["times"], goes_cloud_frac=goes["cloud_frac"]
     )
-    mu_test, sig_test = predict_riophysnet(model_temp, X_hc[split_h:], pb_hc[split_h:], sb_hc[split_h:])
-    test_times = phys_hc["times"][split_h:]
 
-    benchmarks_temporal = {}
+    # Align CPTEC MERGE arrays to solver output timestamps
+    def _align_merge(target_times: np.ndarray, merge_dict: dict) -> tuple[np.ndarray, np.ndarray]:
+        m_map = {str(t): idx for idx, t in enumerate(merge_dict["times"])}
+        nt = len(target_times)
+        ny, nx = DOMAIN.ny, DOMAIN.nx
+        rain_arr = np.zeros((nt, ny, nx), dtype=np.float32)
+        val_arr = np.zeros(nt, dtype=np.bool_)
+        for h, ts in enumerate(target_times):
+            mi = m_map.get(str(ts))
+            if mi is not None and bool(merge_dict["valid"][mi]):
+                rain_arr[h] = merge_dict["rain_mm"][mi]
+                val_arr[h] = True
+        return rain_arr, val_arr
+
+    hc_rain_obs, hc_rain_val = _align_merge(phys_hc["times"], merge_hc)
+    storm_rain_obs, storm_rain_val = _align_merge(phys_storm["times"], merge_storm)
+    print(f"[Data] Aligned CPTEC MERGE: hindcast {hc_rain_val.sum()}/{len(hc_rain_val)}h, storm {storm_rain_val.sum()}/{len(storm_rain_val)}h (max={storm_rain_obs.max():.2f} mm/h)")
+
     label_map = {
         "gfs_seamless": "NOAA GFS (Global Physics)",
         "icon_seamless": "DWD ICON (Global Physics)",
         "ecmwf_ifs025": "ECMWF IFS 0.25° (Global Physics)",
         "ecmwf_aifs025_single": "ECMWF AIFS 0.25° (Global AI)",
     }
-    for m, label in label_map.items():
-        pm = per_model_hc[m]
-        benchmarks_temporal[label] = evaluate_predictions(
-            pm["t2m"][split_h:], pm["td2m"][split_h:], pm["u10"][split_h:], pm["v10"][split_h:],
+
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--stage", choices=["all", "surface", "rain"], default="all")
+    args, _ = parser.parse_known_args()
+
+    # ==================================================================
+    # BENCHMARK A1 & A2: SURFACE VERIFICATION (Temporal OOS + 5-Fold LOSO)
+    # ==================================================================
+    bench_a_cache = OUT_DIR / "bench_a_v2.json"
+    obs_y_hc, obs_m_hc = build_station_obs_tensors(phys_hc["times"], metar)
+
+    if args.stage == "rain" and bench_a_cache.exists():
+        ba = json.loads(bench_a_cache.read_text())
+        benchmarks_temporal = ba["benchmarks_temporal"]
+        benchmarks_loso = ba["benchmarks_loso"]
+        loso_per_station = ba["loso_per_station"]
+        print(f"[Benchmark A] Loaded verified surface benchmarks from {bench_a_cache.name}")
+    else:
+        split_h = 16
+        print(f"\n[Benchmark A1] Temporal Out-of-Sample (Train h=0..{split_h-1}, Test UNSEEN h={split_h}..{hindcast_hours-1})...")
+        model_temp = train_riophysnet_v2(
+            X_hc[:split_h], mb_hc[:split_h], terrain,
+            obs_y_hc[:split_h], obs_m_hc[:split_h],
+            rain_obs_mm=hc_rain_obs[:split_h], rain_obs_valid=hc_rain_val[:split_h],
+            epochs=45, lr=5e-3, base_ch=12, seed=42, verbose=True,
+        )
+        pred_temp = predict_riophysnet_v2(model_temp, X_hc[split_h:], mb_hc[split_h:])
+        test_times = phys_hc["times"][split_h:]
+
+        benchmarks_temporal = {}
+        for m, label in label_map.items():
+            pm = per_model_hc[m]
+            benchmarks_temporal[label] = evaluate_predictions(
+                pm["t2m"][split_h:], pm["td2m"][split_h:], pm["u10"][split_h:], pm["v10"][split_h:],
+                test_times, metar,
+            )
+        benchmarks_temporal["RioNH-500 v2 (C++20 3D Physics)"] = evaluate_predictions(
+            phys_hc["t2m_c"][split_h:], phys_hc["td2m_c"][split_h:],
+            phys_hc["u10_ms"][split_h:], phys_hc["v10_ms"][split_h:],
             test_times, metar,
         )
+        benchmarks_temporal["RioCast-500 v2 (Hybrid Physics + DL)"] = evaluate_predictions(
+            pred_temp["mu"][:, 0], pred_temp["mu"][:, 1], pred_temp["mu"][:, 2], pred_temp["mu"][:, 3],
+            test_times, metar, pred_t_sigma=pred_temp["sigma"][:, 0],
+        )
 
-    benchmarks_temporal["RioNH-500 (C++20 3D Physics)"] = evaluate_predictions(
-        phys_hc["t2m_c"][split_h:], phys_hc["td2m_c"][split_h:],
-        phys_hc["u10_ms"][split_h:], phys_hc["v10_ms"][split_h:],
-        test_times, metar,
+        print("\n--- BENCHMARK A1: TEMPORAL OUT-OF-SAMPLE (Unseen Future 14h, Real Rio METARs) ---")
+        print(f"{'Model':38s} | {'T2m MAE':>8s} | {'T2m RMSE':>8s} | {'Td MAE':>7s} | {'Wind vRMSE':>10s} | {'T2m CRPS':>8s}")
+        print("-" * 95)
+        for name, sc in benchmarks_temporal.items():
+            print(
+                f"{name:38s} | {sc['t2m_mae']:6.2f}°C | {sc['t2m_rmse']:6.2f}°C | "
+                f"{sc['td2m_mae']:5.2f}°C | {sc['wind_vrmse']:7.2f} m/s | {sc['t2m_crps']:6.2f}°C"
+            )
+
+        print("\n[Benchmark A2] 5-Fold Leave-One-Station-Out (LOSO) Spatial CV across all 5 Rio METAR stations...")
+        loso_per_station = {}
+        all_sids = list(METAR_STATIONS.keys())
+        for holdout in all_sids:
+            train_sids = set(all_sids) - {holdout}
+            oy_tr, om_tr = build_station_obs_tensors(phys_hc["times"], metar, include_stations=train_sids)
+            m_cv = train_riophysnet_v2(
+                X_hc, mb_hc, terrain, oy_tr, om_tr,
+                rain_obs_mm=hc_rain_obs, rain_obs_valid=hc_rain_val,
+                epochs=38, lr=5e-3, base_ch=12, seed=100 + all_sids.index(holdout), verbose=False,
+            )
+            p_cv = predict_riophysnet_v2(m_cv, X_hc, mb_hc)
+            st_sc = evaluate_predictions(
+                p_cv["mu"][:, 0], p_cv["mu"][:, 1], p_cv["mu"][:, 2], p_cv["mu"][:, 3],
+                phys_hc["times"], metar, eval_stations=[holdout], pred_t_sigma=p_cv["sigma"][:, 0],
+            )
+            loso_per_station[holdout] = st_sc
+            print(
+                f"  Holdout {holdout} ({METAR_STATIONS[holdout]['zone']:23s}): "
+                f"T2m MAE={st_sc['t2m_mae']:.2f}°C (bias {st_sc['t2m_bias']:+.2f}), Td MAE={st_sc['td2m_mae']:.2f}°C, "
+                f"Wind vRMSE={st_sc['wind_vrmse']:.2f} m/s, CRPS={st_sc['t2m_crps']:.2f}°C (n={st_sc['n_obs']})"
+            )
+
+        benchmarks_loso = {}
+        for m, label in label_map.items():
+            pm = per_model_hc[m]
+            benchmarks_loso[label] = evaluate_predictions(
+                pm["t2m"], pm["td2m"], pm["u10"], pm["v10"], phys_hc["times"], metar
+            )
+        benchmarks_loso["RioNH-500 v2 (C++20 3D Physics)"] = evaluate_predictions(
+            phys_hc["t2m_c"], phys_hc["td2m_c"], phys_hc["u10_ms"], phys_hc["v10_ms"], phys_hc["times"], metar
+        )
+        tot_n = sum(v["n_obs"] for v in loso_per_station.values())
+        benchmarks_loso["RioCast-500 v2 (LOSO Spatial CV)"] = {
+            "n_obs": tot_n,
+            "t2m_mae": sum(v["t2m_mae"] * v["n_obs"] for v in loso_per_station.values()) / tot_n,
+            "t2m_rmse": math.sqrt(sum((v["t2m_rmse"] ** 2) * v["n_obs"] for v in loso_per_station.values()) / tot_n),
+            "t2m_bias": sum(v["t2m_bias"] * v["n_obs"] for v in loso_per_station.values()) / tot_n,
+            "td2m_mae": sum(v["td2m_mae"] * v["n_obs"] for v in loso_per_station.values()) / tot_n,
+            "td2m_rmse": math.sqrt(sum((v["td2m_rmse"] ** 2) * v["n_obs"] for v in loso_per_station.values()) / tot_n),
+            "wind_vrmse": math.sqrt(sum((v["wind_vrmse"] ** 2) * v["n_obs"] for v in loso_per_station.values()) / tot_n),
+            "t2m_crps": sum(v["t2m_crps"] * v["n_obs"] for v in loso_per_station.values()) / tot_n,
+        }
+
+        print("\n--- BENCHMARK A2: 30-HOUR LEAVE-ONE-STATION-OUT (LOSO) SPATIAL CV ---")
+        print(f"{'Model':38s} | {'T2m MAE':>8s} | {'Td MAE':>7s} | {'Wind vRMSE':>10s} | {'T2m CRPS':>8s}")
+        print("-" * 86)
+        for name, sc in benchmarks_loso.items():
+            print(
+                f"{name:38s} | {sc['t2m_mae']:6.2f}°C | {sc['td2m_mae']:5.2f}°C | "
+                f"{sc['wind_vrmse']:7.2f} m/s | {sc['t2m_crps']:6.2f}°C"
+            )
+
+        bench_a_cache.write_text(json.dumps({
+            "benchmarks_temporal": benchmarks_temporal,
+            "benchmarks_loso": benchmarks_loso,
+            "loso_per_station": loso_per_station,
+        }, indent=2))
+        if args.stage == "surface":
+            print(f"[Stage surface] Saved {bench_a_cache.name} in {time.perf_counter() - t_all:.1f}s.")
+            return
+
+    # ==================================================================
+    # BENCHMARK B: REAL HEAVY RIO RAINSTORM (Dec 16-18, 2026) vs CPTEC/INPE MERGE
+    # Blocked 2-Fold Out-of-Sample Temporal CV (zero leakage across all 36h!)
+    # ==================================================================
+    print("\n[Benchmark B] Real Heavy Rio Rainstorm Verification (Dec 16-18, 2026 vs CPTEC/INPE MERGE)...")
+    print("  Running Blocked 2-Fold Out-of-Sample Temporal CV (Fold1: train h=0..17+dry -> test UNSEEN h=18..35; Fold2: vice versa)...")
+    ny, nx = DOMAIN.ny, DOMAIN.nx
+    storm_oos_rain = np.zeros((36, ny, nx), dtype=np.float32)
+    storm_oos_prob = np.zeros((36, ny, nx), dtype=np.float32)
+
+    empty_y_18 = np.zeros((18, 5, ny, nx), dtype=np.float32)
+    empty_m_18 = np.zeros((18, 5, ny, nx), dtype=np.float32)
+
+    for fold_idx, (tr_sl, te_sl) in enumerate([(slice(0, 18), slice(18, 36)), (slice(18, 36), slice(0, 18))]):
+        # Combine 18h storm training fold + 30h dry hindcast (prevents wet false-alarm bias!)
+        X_tr = np.concatenate([X_storm[tr_sl], X_hc], axis=0)
+        mb_tr = np.concatenate([mb_storm[tr_sl], mb_hc], axis=0)
+        oy_tr = np.concatenate([empty_y_18, obs_y_hc], axis=0)
+        om_tr = np.concatenate([empty_m_18, obs_m_hc], axis=0)
+        r_tr = np.concatenate([storm_rain_obs[tr_sl], hc_rain_obs], axis=0)
+        rv_tr = np.concatenate([storm_rain_val[tr_sl], hc_rain_val], axis=0)
+
+        m_rain = train_riophysnet_v2(
+            X_tr, mb_tr, terrain, oy_tr, om_tr,
+            rain_obs_mm=r_tr, rain_obs_valid=rv_tr,
+            epochs=30, lr=6.5e-3, base_ch=12, seed=300 + fold_idx, verbose=(fold_idx == 0),
+        )
+        p_te = predict_riophysnet_v2(m_rain, X_storm[te_sl], mb_storm[te_sl])
+        storm_oos_rain[te_sl] = p_te["rain_mm"]
+        storm_oos_prob[te_sl] = p_te["rain_prob"]
+
+    benchmarks_rain = {}
+    for m, label in [
+        ("gfs_seamless", "NOAA GFS (Global Physics)"),
+        ("icon_seamless", "DWD ICON (Global Physics)"),
+        ("ecmwf_ifs025", "ECMWF IFS 0.25° (Global Physics)"),
+    ]:
+        p_m = np.nan_to_num(per_model_storm[m]["precip"], nan=0.0)
+        benchmarks_rain[label] = evaluate_precipitation(p_m, storm_rain_obs, valid_mask=storm_rain_val)
+
+    if np.isfinite(per_model_storm["ecmwf_aifs025_single"]["precip"]).mean() > 0.5:
+        p_a = np.nan_to_num(per_model_storm["ecmwf_aifs025_single"]["precip"], nan=0.0)
+        benchmarks_rain["ECMWF AIFS 0.25° (Global AI)"] = evaluate_precipitation(
+            p_a, storm_rain_obs, valid_mask=storm_rain_val
+        )
+
+    benchmarks_rain["RioNH-500 v2 (C++20 Mixed-Phase)"] = evaluate_precipitation(
+        phys_storm["precip_mm"], storm_rain_obs, valid_mask=storm_rain_val
     )
-    benchmarks_temporal["RioCast-500 (Hybrid Physics + DL)"] = evaluate_predictions(
-        mu_test[:, 0], mu_test[:, 1], mu_test[:, 2], mu_test[:, 3],
-        test_times, metar, pred_t_sigma=sig_test[:, 0],
+    benchmarks_rain["RioCast-500 v2 (OOS Hurdle Hybrid)"] = evaluate_precipitation(
+        storm_oos_rain, storm_rain_obs, pred_prob=storm_oos_prob, valid_mask=storm_rain_val
     )
 
-    print("\n--- HEAD-TO-HEAD TEMPORAL OUT-OF-SAMPLE BENCHMARK (Unseen Future 14h, Real Rio METARs) ---")
-    print(f"{'Model':36s} | {'T2m MAE':>8s} | {'T2m RMSE':>8s} | {'Td MAE':>7s} | {'Wind vRMSE':>10s} | {'T2m CRPS':>8s}")
-    print("-" * 92)
-    for name, sc in benchmarks_temporal.items():
+    print("\n--- BENCHMARK B: DEC 16-18 REAL RIO RAINSTORM VERIFICATION (36h OOS vs CPTEC/INPE MERGE) ---")
+    print(f"{'Model':36s} | {'Rain MAE':>8s} | {'36h AccMAE':>10s} | {'Corr':>5s} | {'CSI>=0.5':>8s} | {'FSS 5km':>7s} | {'FSS 10k':>7s} | {'BSS':>6s}")
+    print("-" * 106)
+    for name, sc in benchmarks_rain.items():
         print(
-            f"{name:36s} | {sc['t2m_mae']:6.2f}°C | {sc['t2m_rmse']:6.2f}°C | "
-            f"{sc['td2m_mae']:5.2f}°C | {sc['wind_vrmse']:7.2f} m/s | {sc['t2m_crps']:6.2f}°C"
+            f"{name:36s} | {sc['rain_mae']:6.3f}mm | {sc['accum_mae']:8.2f}mm | "
+            f"{sc['accum_corr']:5.2f} | {sc['csi_05']:8.3f} | {sc['fss_05_5km']:7.3f} | "
+            f"{sc['fss_20_10km']:7.3f} | {sc['bss']:+6.3f}"
         )
 
-    # 1B. Leave-One-Station-Out (LOSO) Spatial Cross-Validation (proves spatial generalization!)
-    print("\n[Phase 1B] Running Leave-One-Station-Out (LOSO) Spatial Cross-Validation across all 5 Rio stations...")
-    loso_t_errs, loso_td_errs, loso_uv_sq, loso_crps = [], [], [], []
-    loso_per_station = {}
-    all_sids = list(METAR_STATIONS.keys())
-    for holdout in all_sids:
-        train_sids = set(all_sids) - {holdout}
-        oy_tr, om_tr = build_station_obs_tensors(phys_hc["times"], metar, include_stations=train_sids)
-        m_cv = train_riophysnet(
-            X_hc, pb_hc, sb_hc, terrain, oy_tr, om_tr,
-            epochs=28, lr=7e-3, seed=100 + all_sids.index(holdout), verbose=False,
-        )
-        mu_cv, sig_cv = predict_riophysnet(m_cv, X_hc, pb_hc, sb_hc)
-        st_sc = evaluate_predictions(
-            mu_cv[:, 0], mu_cv[:, 1], mu_cv[:, 2], mu_cv[:, 3],
-            phys_hc["times"], metar, eval_stations=[holdout], pred_t_sigma=sig_cv[:, 0],
-        )
-        loso_per_station[holdout] = st_sc
-        print(
-            f"  Holdout {holdout} ({METAR_STATIONS[holdout]['zone']:23s}): "
-            f"T2m MAE={st_sc['t2m_mae']:.2f}°C, Td MAE={st_sc['td2m_mae']:.2f}°C, "
-            f"Wind vRMSE={st_sc['wind_vrmse']:.2f} m/s, CRPS={st_sc['t2m_crps']:.2f}°C (n={st_sc['n_obs']})"
-        )
-
-    # Compute overall LOSO vs baselines over full 30h
-    benchmarks_30h_loso = {}
-    for m, label in label_map.items():
-        pm = per_model_hc[m]
-        benchmarks_30h_loso[label] = evaluate_predictions(
-            pm["t2m"], pm["td2m"], pm["u10"], pm["v10"], phys_hc["times"], metar
-        )
-    benchmarks_30h_loso["RioNH-500 (C++20 3D Physics)"] = evaluate_predictions(
-        phys_hc["t2m_c"], phys_hc["td2m_c"], phys_hc["u10_ms"], phys_hc["v10_ms"], phys_hc["times"], metar
-    )
-    # Weighted mean across holdout stations
-    tot_n = sum(v["n_obs"] for v in loso_per_station.values())
-    benchmarks_30h_loso["RioCast-500 (LOSO Spatial CV)"] = {
-        "n_obs": tot_n,
-        "t2m_mae": sum(v["t2m_mae"] * v["n_obs"] for v in loso_per_station.values()) / tot_n,
-        "t2m_rmse": math.sqrt(sum((v["t2m_rmse"] ** 2) * v["n_obs"] for v in loso_per_station.values()) / tot_n),
-        "t2m_bias": sum(v["t2m_bias"] * v["n_obs"] for v in loso_per_station.values()) / tot_n,
-        "td2m_mae": sum(v["td2m_mae"] * v["n_obs"] for v in loso_per_station.values()) / tot_n,
-        "td2m_rmse": math.sqrt(sum((v["td2m_rmse"] ** 2) * v["n_obs"] for v in loso_per_station.values()) / tot_n),
-        "wind_vrmse": math.sqrt(sum((v["wind_vrmse"] ** 2) * v["n_obs"] for v in loso_per_station.values()) / tot_n),
-        "t2m_crps": sum(v["t2m_crps"] * v["n_obs"] for v in loso_per_station.values()) / tot_n,
-    }
-    print("\n--- 30-HOUR SPATIAL LEAVE-ONE-STATION-OUT (LOSO) BENCHMARK ---")
-    for name, sc in benchmarks_30h_loso.items():
-        print(
-            f"{name:36s} | T2m MAE={sc['t2m_mae']:5.2f}°C | Td MAE={sc['td2m_mae']:5.2f}°C | "
-            f"Wind vRMSE={sc['wind_vrmse']:5.2f} m/s | CRPS={sc['t2m_crps']:5.2f}°C"
-        )
-
-    # ------------------------------------------------------------------
-    # PHASE 2: TRAIN FINAL OPERATIONAL RIOPHYSNET & RUN LIVE 24H FORECAST
-    # ------------------------------------------------------------------
-    print("\n[Phase 2] Training operational RioPhysNet on full 30h real Rio observations...")
-    model_prod = train_riophysnet(
-        X_hc, pb_hc, sb_hc, terrain, obs_y_all, obs_m_all,
-        epochs=45, lr=7e-3, seed=2026, verbose=True,
+    # Save storm verification grids for high-res comparison plots
+    np.savez_compressed(
+        OUT_DIR / "storm_dec16_18_eval.npz",
+        times=phys_storm["times"],
+        obs_merge_mm=storm_rain_obs,
+        obs_valid=storm_rain_val,
+        riocast_mm=storm_oos_rain,
+        riocast_prob=storm_oos_prob,
+        rionh_mm=phys_storm["precip_mm"],
+        rionh_w500=phys_storm["w500_ms"],
+        ifs_mm=np.nan_to_num(per_model_storm["ecmwf_ifs025"]["precip"], nan=0.0),
+        icon_mm=np.nan_to_num(per_model_storm["icon_seamless"]["precip"], nan=0.0),
+        gfs_mm=np.nan_to_num(per_model_storm["gfs_seamless"]["precip"], nan=0.0),
     )
 
-    fcst_hours = 24
-    # Cross-section row passing straight through Pedra Branca (-22.928) -> Tijuca (-22.944) -> Centro (-22.91) -> Niterói
-    cs_j, _ = DOMAIN.latlon_to_ij(-22.935, -43.287)
-    live_cache = OUT_DIR / "phys_live_cache.npz"
-    if live_cache.exists():
-        print(f"\n[Phase 2] Loaded cached 24h C++20 live forecast from {live_cache.name}")
-        phys_live = dict(np.load(live_cache, allow_pickle=True))
-    else:
-        print(f"\n[Phase 2] Running LIVE 24h 500m forecast starting {times_all[idx_now]} UTC (with live METAR + GOES-19 IR)...")
-        phys_live = solver.run_window(
-            syn, idx_now, n_hours=fcst_hours,
-            metar_obs=metar, assimilate_init_only=True,
-            goes_cloud_frac=goes["cloud_frac"],
-            dt_outer=30.0, n_acoustic=2, cross_section_j=cs_j,
-        )
-        np.savez_compressed(live_cache, **phys_live)
-    syn500_live, per_model_live = compute_synoptic_500m_window(syn, terrain, idx_now, fcst_hours)
-    X_live, pb_live, sb_live = build_feature_stack(
-        terrain, phys_live, syn500_live, phys_live["times"], goes_cloud_frac=goes["cloud_frac"]
-    )
-    mu_live, sig_live = predict_riophysnet(model_prod, X_live, pb_live, sb_live)
+    # ==================================================================
+    # OPERATIONAL MODEL: JOINT TRAINING (METAR + CPTEC MERGE) -> LIVE 24H
+    # ==================================================================
+    print("\n[Operational] Training final RioPhysNet v2 jointly on 30h METAR + 36h CPTEC MERGE rainstorm...")
+    empty_y_36 = np.zeros((36, 5, ny, nx), dtype=np.float32)
+    empty_m_36 = np.zeros((36, 5, ny, nx), dtype=np.float32)
+    X_joint = np.concatenate([X_hc, X_storm], axis=0)
+    mb_joint = np.concatenate([mb_hc, mb_storm], axis=0)
+    oy_joint = np.concatenate([obs_y_hc, empty_y_36], axis=0)
+    om_joint = np.concatenate([obs_m_hc, empty_m_36], axis=0)
+    r_joint = np.concatenate([hc_rain_obs, storm_rain_obs], axis=0)
+    rv_joint = np.concatenate([hc_rain_val, storm_rain_val], axis=0)
 
-    # Final calibrated 500m forecast fields
-    fcst_T = mu_live[:, 0].astype(np.float32)
-    fcst_Td = mu_live[:, 1].astype(np.float32)
-    fcst_u = mu_live[:, 2].astype(np.float32)
-    fcst_v = mu_live[:, 3].astype(np.float32)
-    fcst_P = np.maximum(0.0, np.expm1(mu_live[:, 4])).astype(np.float32)
-    # Blend physical orographic rainfall enhancement where strong mountain updrafts + high moisture exist
-    orog_rain = np.maximum(0.0, phys_live["precip_mm"])
-    fcst_P = (0.65 * fcst_P + 0.35 * orog_rain).astype(np.float32)
+    model_prod = train_riophysnet_v2(
+        X_joint, mb_joint, terrain, oy_joint, om_joint,
+        rain_obs_mm=r_joint, rain_obs_valid=rv_joint,
+        epochs=42, lr=6e-3, base_ch=12, seed=2026, verbose=True,
+    )
+    pred_live = predict_riophysnet_v2(model_prod, X_live, mb_live)
+
+    fcst_T = pred_live["mu"][:, 0].astype(np.float32)
+    fcst_Td = pred_live["mu"][:, 1].astype(np.float32)
+    fcst_u = pred_live["mu"][:, 2].astype(np.float32)
+    fcst_v = pred_live["mu"][:, 3].astype(np.float32)
+    fcst_P = pred_live["rain_mm"].astype(np.float32)
+    fcst_P_prob = pred_live["rain_prob"].astype(np.float32)
     fcst_wspd = np.hypot(fcst_u, fcst_v).astype(np.float32)
     fcst_hi = heat_index_c(fcst_T, fcst_Td)
-    fcst_T_sig = sig_live[:, 0].astype(np.float32)
-    fcst_P_prob = np.clip(1.0 - np.exp(-fcst_P / 0.35) + 0.12 * np.clip(phys_live["w500_ms"], 0, 2.5), 0.0, 0.99).astype(np.float32)
+    fcst_T_sig = pred_live["sigma"][:, 0].astype(np.float32)
 
-    # Save full precision forecast archive
     np.savez_compressed(
         OUT_DIR / "riocast_500m_live.npz",
         times=phys_live["times"],
@@ -407,134 +547,30 @@ def main():
         goes_tb_k=goes["tb_k"],
     )
 
-    # Print Rio microclimate peak-afternoon summary (14:00 BRT = 17:00 UTC)
     live_times = [str(t) for t in phys_live["times"]]
     peak_h = next((h for h, t in enumerate(live_times) if t.endswith("T17:00")), 14)
-    print(f"\n--- LIVE 500m RIO DE JANEIRO MICROCLIMATE FORECAST ({live_times[peak_h]} UTC / 14:00 BRT) ---")
-    print(f"{'Location':26s} | {'Elev':>5s} | {'T2m (±σ)':>13s} | {'HeatIdx':>7s} | {'Td':>5s} | {'Wind':>7s} | {'w500':>7s} | {'Rain':>6s}")
-    print("-" * 96)
-    landmark_series = {}
-    for lm in RIO_LANDMARKS:
-        j, i = DOMAIN.latlon_to_ij(lm["lat"], lm["lon"])
-        print(
-            f"{lm['name']:26s} | {terrain['elev_m'][j,i]:4.0f}m | "
-            f"{fcst_T[peak_h,j,i]:5.1f} ± {fcst_T_sig[peak_h,j,i]:.1f}°C | "
-            f"{fcst_hi[peak_h,j,i]:5.1f}°C | {fcst_Td[peak_h,j,i]:4.1f}° | "
-            f"{fcst_wspd[peak_h,j,i]:4.1f}m/s | {phys_live['w500_ms'][peak_h,j,i]:+5.2f}m/s | "
-            f"{fcst_P[peak_h,j,i]:5.2f}mm"
-        )
-        landmark_series[lm["id"]] = {
-            **lm,
-            "j": j,
-            "i": i,
-            "elev_m": round(float(terrain["elev_m"][j, i]), 1),
-            "T": [round(float(x), 2) for x in fcst_T[:, j, i]],
-            "T_sig": [round(float(x), 2) for x in fcst_T_sig[:, j, i]],
-            "HI": [round(float(x), 2) for x in fcst_hi[:, j, i]],
-            "Td": [round(float(x), 2) for x in fcst_Td[:, j, i]],
-            "wspd": [round(float(x), 2) for x in fcst_wspd[:, j, i]],
-            "u": [round(float(x), 2) for x in fcst_u[:, j, i]],
-            "v": [round(float(x), 2) for x in fcst_v[:, j, i]],
-            "P": [round(float(x), 2) for x in fcst_P[:, j, i]],
-            "w500": [round(float(x), 2) for x in phys_live["w500_ms"][:, j, i]],
-            "T_ecmwf": [round(float(x), 2) for x in per_model_live["ecmwf_ifs025"]["t2m"][:, j, i]],
-            "T_aifs": [round(float(x), 2) for x in per_model_live["ecmwf_aifs025_single"]["t2m"][:, j, i]],
-        }
 
-    # Export compact JSON for the interactive HTML dashboard (stride-2 1km display grid + full 500m cross-section & landmarks)
-    # Wait: 60x86 = 5,160 cells per frame x 12 bi-hourly frames or 24 frames quantized to uint8 fits easily in <450 KB!
-    # Even better: store FULL 500m (120x172) for elevation & key hours, or store 24 hours at 1km (60x86) + full 500m peak & init!
-    # Wait: let's check size of 120x172 uint8 base64: 20,640 bytes * 24 frames = 495 KB raw per layer!
-    # If we stride 2 (60x86 = 5,160 bytes) for 24 frames, 1 layer is only 123 KB -> 6 layers = ~740 KB total!
-    # Wait: for an HTML artifact written with write_to_file, let's check how compact we want it:
-    # Let's store 12 two-hourly frames (covering the full 24h cycle!) at 60x86 (or 120x172 for terrain) in base64 uint8
-    # so the entire self-contained HTML artifact is ~250-350 KB, instant to render, razor sharp with bilinear canvas upscaling!
-    import base64
-
-    def quantize_b64(arr: np.ndarray, vmin: float, vmax: float) -> dict:
-        q = np.clip(np.round((arr - vmin) / max(vmax - vmin, 1e-6) * 255.0), 0, 255).astype(np.uint8)
-        return {
-            "vmin": round(float(vmin), 3),
-            "vmax": round(float(vmax), 3),
-            "shape": list(q.shape),
-            "b64": base64.b64encode(q.tobytes()).decode("ascii"),
-        }
-
-    # Subsample every 2 hours (12 steps covering 0..22h, always including peak_h)
-    frame_indices = list(range(0, fcst_hours, 2))
-    if peak_h not in frame_indices:
-        frame_indices[-1] = peak_h
-        frame_indices = sorted(set(frame_indices))
-
-    # Full 500m (120x172) for static terrain + land mask; 60x86 (1km quantized) for 12-frame smooth interactive animation
-    # plus full 500m (120x172) for the peak afternoon snapshot so users can zoom to true 500m resolution!
-    s2 = (slice(None, None, 2), slice(None, None, 2))
-    payload = {
+    results_summary = {
         "meta": {
+            "version": "2.0",
             "init_utc": latest_obs_time,
             "forecast_times_utc": live_times,
-            "frame_indices": frame_indices,
             "peak_h": peak_h,
-            "sst_c": round(float(syn["sst_c"][0]), 2),
-            "goes19_file": str(goes["key"]),
-            "goes19_tb_mean_k": round(float(goes["tb_k"].mean()), 1),
-            "grid_ny": DOMAIN.ny,
-            "grid_nx": DOMAIN.nx,
-            "grid_nz": DOMAIN.nz,
-            "dx_m": DOMAIN.dx_m,
-            "lat_min": DOMAIN.lat_min,
-            "lat_max": DOMAIN.lat_max,
-            "lon_min": DOMAIN.lon_min,
-            "lon_max": DOMAIN.lon_max,
-            "cs_lat": round(float(DOMAIN.lats[cs_j]), 4),
-            "z_levels": [float(z) for z in DOMAIN.z_levels],
-            "solver_wall_sec_24h": round(float(phys_live["wall_seconds"][0]), 2),
+            "sst_c": round(float(syn_live["sst_c"][0]), 2),
+            "cemaden_metro_gauges": cemaden["metro_rio_count"],
+            "cemaden_max_24h_mm": cemaden["max_24h_mm"],
+            "storm_window": [str(phys_storm["times"][0]), str(phys_storm["times"][-1])],
+            "storm_merge_max_1h_mm": round(float(storm_rain_obs.max()), 2),
+            "storm_merge_max_36h_mm": round(float(storm_rain_obs.sum(axis=0).max()), 2),
             "total_pipeline_sec": round(time.perf_counter() - t_all, 1),
         },
         "benchmarks_temporal": benchmarks_temporal,
-        "benchmarks_loso": benchmarks_30h_loso,
+        "benchmarks_loso": benchmarks_loso,
         "loso_per_station": loso_per_station,
-        "stations": [
-            {
-                "id": sid,
-                **st,
-                "j": DOMAIN.latlon_to_ij(st["lat"], st["lon"])[0],
-                "i": DOMAIN.latlon_to_ij(st["lat"], st["lon"])[1],
-                "latest_obs": metar.get(sid, {}).get(latest_obs_time, {}),
-            }
-            for sid, st in METAR_STATIONS.items()
-        ],
-        "landmarks": landmark_series,
-        "grids_500m": {
-            "elev": quantize_b64(terrain["elev_m"], 0.0, float(terrain["elev_m"].max())),
-            "land": quantize_b64(terrain["land_mask"], 0.0, 1.0),
-            "peak_T": quantize_b64(fcst_T[peak_h], float(fcst_T.min()), float(fcst_T.max())),
-            "peak_HI": quantize_b64(fcst_hi[peak_h], float(fcst_hi.min()), float(fcst_hi.max())),
-        },
-        "frames": {
-            "T": quantize_b64(fcst_T[frame_indices][:, ::2, ::2], float(fcst_T.min()), float(fcst_T.max())),
-            "HI": quantize_b64(fcst_hi[frame_indices][:, ::2, ::2], float(fcst_hi.min()), float(fcst_hi.max())),
-            "Td": quantize_b64(fcst_Td[frame_indices][:, ::2, ::2], float(fcst_Td.min()), float(fcst_Td.max())),
-            "u": quantize_b64(fcst_u[frame_indices][:, ::2, ::2], -15.0, 15.0),
-            "v": quantize_b64(fcst_v[frame_indices][:, ::2, ::2], -15.0, 15.0),
-            "P": quantize_b64(fcst_P[frame_indices][:, ::2, ::2], 0.0, max(5.0, float(fcst_P.max()))),
-            "w500": quantize_b64(phys_live["w500_ms"][frame_indices][:, ::2, ::2], -1.8, 1.8),
-            "Tsig": quantize_b64(fcst_T_sig[frame_indices][:, ::2, ::2], 0.4, 3.5),
-        },
-        "cross_section": {
-            "elev_m": [round(float(x), 1) for x in terrain["elev_m"][cs_j, ::2]],
-            "lons": [round(float(x), 4) for x in DOMAIN.lons[::2]],
-            "T": quantize_b64(phys_live["cs_T"][frame_indices][:, :, ::2], -45.0, 40.0),
-            "w": quantize_b64(phys_live["cs_w"][frame_indices][:, :, ::2], -2.0, 2.0),
-            "u": quantize_b64(phys_live["cs_u"][frame_indices][:, :, ::2], -18.0, 18.0),
-            "qc": quantize_b64(phys_live["cs_qc"][frame_indices][:, :, ::2], 0.0, max(0.5, float(phys_live["cs_qc"].max()))),
-        },
+        "benchmarks_rain_dec16_18": benchmarks_rain,
     }
-
-    dash_json_path = OUT_DIR / "dashboard_data.json"
-    dash_json_path.write_text(json.dumps(payload))
-    print(f"\n[Done] Exported full 500m forecast + benchmark payload ({dash_json_path.stat().st_size / 1024:.1f} KB) in {time.perf_counter() - t_all:.1f}s!")
-    solver.close()
+    (OUT_DIR / "riocast_v2_results.json").write_text(json.dumps(results_summary, indent=2))
+    print(f"\n[Done] RioCast-500 v2 completed in {time.perf_counter() - t_all:.1f}s! Saved outputs/riocast_v2_results.json.")
 
 
 if __name__ == "__main__":

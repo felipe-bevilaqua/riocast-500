@@ -600,16 +600,19 @@ struct RioNHSolver {
         }
     }
 
-    // Kessler Warm-Rain + Orographic Saturation Adjustment Microphysics
+    // Mixed-Phase Microphysics: Warm-Rain Kessler + Bergeron-Findeisen Ice/Graupel Enhancement
+    // Resolves both coastal warm-rain showers and deep tropical cumulonimbus (T < 0 C) over Rio massifs!
     void microphysics_step(float dt) {
-        const float qc_thresh = 0.00125f; // Realistic tropical cloud-to-rain threshold (1.25 g/kg)
-        const float k_auto = 0.0009f;
-        const float k_accr = 1.4f;
-        const float entr_eff = 0.65f;     // Sub-grid grey-zone convective entrainment factor at 500m
+        const float qc_thresh_warm = 0.0011f;  // Warm cloud autoconversion threshold (1.1 g/kg)
+        const float qc_thresh_ice  = 0.00045f; // Lower Bergeron-Findeisen threshold below 0 C
+        const float k_auto = 0.0011f;
+        const float k_accr = 1.6f;
+        const float entr_eff = 0.68f;
 
         #pragma omp parallel for schedule(static)
         for (int j = 1; j < ny - 1; ++j) {
             float qr_col[32];
+            float ice_frac_col[32];
             for (int i = 1; i < nx - 1; ++i) {
                 int idx = j * nx + i;
                 float gz = gz_fac[idx];
@@ -618,16 +621,23 @@ struct RioNHSolver {
                 for (int k = 0; k < nz; ++k) {
                     int c = k * n2d + idx;
                     if (k >= nz - 3) {
-                        // Upper Rayleigh wave absorber (T < -10 C): no warm-rain liquid microphysics
                         qc[c] = 0.0f;
                         qr[c] = 0.0f;
                         qr_col[k] = 0.0f;
+                        ice_frac_col[k] = 0.0f;
                         continue;
                     }
                     float p_loc = p_loc3d[c];
                     float pi_loc = pi_loc3d[c];
                     float inv_pi = inv_pi_loc3d[c];
                     float T_loc = clampf((th_ref[k] + thp[c]) * pi_loc, 230.0f, 330.0f);
+                    // Smooth mixed-phase ice fraction ramp from 0 C (273.15K) to -18 C (255.15K)
+                    float f_ice = clampf((273.15f - T_loc) / 18.0f, 0.0f, 1.0f);
+                    ice_frac_col[k] = f_ice;
+                    // Effective latent heat includes fusion (L_f = 3.34e5 J/kg) in ice/graupel phase
+                    float L_eff = L_VAP + f_ice * 3.34e5f;
+                    // Keep liquid-consistent qs (matching GFS RH definition) so moist synoptic layers
+                    // at rest never artificially dump rain; Bergeron-Findeisen accelerates autoconversion & riming!
                     float qs = sat_mixing_ratio(T_loc, p_loc);
 
                     float qv_k = std::max(0.0f, qv[c]);
@@ -636,22 +646,25 @@ struct RioNHSolver {
 
                     float dq = qv_k - qs;
                     if (dq > 0.0f) {
-                        float dqs_dT = qs * (L_VAP / (R_VAP * T_loc * T_loc));
-                        float cond = entr_eff * dq / (1.0f + (L_VAP / CP_AIR) * dqs_dT);
+                        float dqs_dT = qs * (L_eff / (R_VAP * T_loc * T_loc));
+                        float cond = entr_eff * dq / (1.0f + (L_eff / CP_AIR) * dqs_dT);
                         qv_k -= cond;
                         qc_k += cond;
-                        thp[c] += (L_VAP / CP_AIR) * inv_pi * cond;
+                        thp[c] += (L_eff / CP_AIR) * inv_pi * cond;
                     } else if (qc_k > 0.0f && dq < 0.0f) {
-                        float dqs_dT = qs * (L_VAP / (R_VAP * T_loc * T_loc));
-                        float evap = std::min(qc_k, (-dq) / (1.0f + (L_VAP / CP_AIR) * dqs_dT));
+                        float dqs_dT = qs * (L_eff / (R_VAP * T_loc * T_loc));
+                        float evap = std::min(qc_k, (-dq) / (1.0f + (L_eff / CP_AIR) * dqs_dT));
                         qv_k += evap;
                         qc_k -= evap;
-                        thp[c] -= (L_VAP / CP_AIR) * inv_pi * evap;
+                        thp[c] -= (L_eff / CP_AIR) * inv_pi * evap;
                     }
 
-                    if (k >= 2 && (qc_k > qc_thresh || (qr_k > 1e-7f && qc_k > 0.0f))) {
-                        float auto_r = (qc_k > qc_thresh) ? (k_auto * (qc_k - qc_thresh)) : 0.0f;
-                        float accr_r = (qr_k > 1e-7f && qc_k > 0.0f) ? (k_accr * qc_k * std::pow(qr_k, 0.875f)) : 0.0f;
+                    // Mixed-phase autoconversion + graupel riming accretion boost below freezing
+                    float qc_th = (1.0f - f_ice) * qc_thresh_warm + f_ice * qc_thresh_ice;
+                    float riming_boost = 1.0f + 1.35f * f_ice;
+                    if (k >= 2 && (qc_k > qc_th || (qr_k > 1e-7f && qc_k > 0.0f))) {
+                        float auto_r = (qc_k > qc_th) ? (k_auto * riming_boost * (qc_k - qc_th)) : 0.0f;
+                        float accr_r = (qr_k > 1e-7f && qc_k > 0.0f) ? (k_accr * riming_boost * qc_k * std::pow(qr_k, 0.875f)) : 0.0f;
                         float conv = std::min(qc_k, dt * (auto_r + accr_r));
                         qc_k -= conv;
                         qr_k += conv;
@@ -680,7 +693,9 @@ struct RioNHSolver {
                         float flux_above = 0.0f;
                         for (int k = nz - 1; k >= 0; --k) {
                             float r_rho_q = rho_ref[k] * qr_col[k];
-                            float vt = (r_rho_q > 1e-8f) ? (5.2f * std::pow(r_rho_q * 1000.0f, 0.136f)) : 0.0f;
+                            // Faster terminal fall velocity for graupel/hail aloft + melting rain below 0 C
+                            float vt_base = 5.2f + 2.4f * ice_frac_col[k];
+                            float vt = (r_rho_q > 1e-8f) ? (vt_base * std::pow(r_rho_q * 1000.0f, 0.136f)) : 0.0f;
                             float dz_k = dz_mid[k] * gz;
                             float cfl = std::min(0.85f, vt * dt_sed / dz_k);
                             float flux_out = cfl * rho_ref[k] * qr_col[k] * dz_k;

@@ -133,6 +133,9 @@ def build_3d_background_for_step(
         U_k = (1.0 - w_sfc) * U_k + w_sfc * u10_syn
         V_k = (1.0 - w_sfc) * V_k + w_sfc * v10_syn
         Q_k = (1.0 - w_sfc) * Q_k + w_sfc * qv_sfc_2d
+        # Background state at rest must stay sub-saturated (<=96% RH) so condensation comes
+        # from true dynamical/orographic vertical lifting rather than interpolation supersaturation!
+        Q_k = np.minimum(Q_k, 0.96 * _bolton_qs(T_k, P_k))
 
         pi_k = (P_k / 100000.0) ** (287.05 / 1004.5)
         th_k = T_k / pi_k
