@@ -1,0 +1,16 @@
+# Compiled C++ shared library & build artifacts
+*.so
+*.o
+*.dylib
+*.dll
+__pycache__/
+*.py[cod]
+
+# Large cached datasets, satellite NetCDF scans, and generated outputs
+data_cache/
+outputs/
+*.nc
+*.npz
+*.tif
+*.png
+.DS_Store
