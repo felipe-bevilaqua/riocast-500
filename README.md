@@ -1,8 +1,8 @@
-# RioCast-500 v5 (*Nature* Edition)
+# RioCast-500 v6 (*Nature* Edition)
 
-**Physics-Guided Translation-Invariant Probabilistic Precipitation Forecasting, Conditional Residual Diffusion Nowcasting, 500 m Sub-Kilometer Orographic Point-Gauge Modeling, and 3D Non-Hydrostatic Microclimate Simulation for Rio de Janeiro & Brazil.**
+**Physics-Guided Multi-Variable Probabilistic Weather Forecasting (`Rain, Tmax, Tmin, Td2m, 10 m Wind`), Conditional Residual Diffusion Nowcasting, 500 m Sub-Kilometer Orographic Modeling, and 3D Non-Hydrostatic Microclimate Simulation for Rio de Janeiro & Brazil.**
 
-RioCast-500 unifies three physics-informed engines across every forecasting horizon—from **0–6 h stochastic convective diffusion nowcasting** (`RioDiffNowcast-500`) to **0–30 h 500 m urban/mountain microclimate modeling** (`RioNH-500` C++20 HEVI + `RioPhysNetV2`) to **1–14 day calibrated probabilistic & 500 m orographic point-gauge precipitation** (`RioRain-14D v4` & `RioPointOroNet v5`)—verified under an **airtight three-way purged chronological + 5-fold double out-of-sample spatial validation protocol** ([VALIDATION_PROTOCOL.md](VALIDATION_PROTOCOL.md)) against official Brazilian **CPTEC/INPE MERGE**, **Alerta Rio** (`33` city/mountain gauges), **CEMADEN** (`80` Greater Rio gauges), **INMET** (`15` RJ/SP gauges), and **NOAA METAR** observations.
+RioCast-500 unifies four physics-informed engines across every forecasting horizon—from **0–6 h stochastic convective diffusion nowcasting** (`RioDiffNowcast-500`) to **0–30 h 500 m urban/mountain microclimate modeling** (`RioNH-500` C++20 HEVI + `RioPhysNetV2`) to **1–14 day calibrated probabilistic precipitation & 500 m orographic point-gauge forecasting** (`RioRain-14D v4` & `RioPointOroNet v5`) to **1–14 day multi-variable `Tmax, Tmin, Heatwave, Td2m & 10 m Wind`** (`RioAtmos-14D v6`)—verified under an **airtight three-way purged chronological + 5-fold double out-of-sample spatial validation protocol** ([VALIDATION_PROTOCOL.md](VALIDATION_PROTOCOL.md)) across **CPTEC/INPE MERGE**, **Alerta Rio** (`33` gauges), **CEMADEN** (`80` gauges), **INMET** (`15` RJ/SP stations), and **NOAA METAR** observations.
 
 ---
 
@@ -45,14 +45,33 @@ Train: `2025-07-01` – `2026-04-24` (`298 d`) → 7-day purge → Val: `2026-05
 
 ![RioRain-14D v4 18-Month Verification](docs/figures/nature_fig1_18m_verification.png)
 
-### 3. Pure Zero-Shot Cross-City Transfer (Rio → São Paulo, `0` Target Gradient Steps, `178` Unseen Days)
-Freezing Rio-trained weights and applying them zero-shot to **São Paulo** (`1,162 m` Serra do Mar highland climate, `n = 890` grids):
-- **CRPS:** **`3.00 mm/day`** (Native 0.1°: **`2.91 mm/day`**) vs. Global Causal Lagged Ensemble `3.61`, Global Same-Lead Ensemble `3.72` (**$p = 2.2 \times 10^{-10}$**), and ECMWF AIFS `4.50` (**$p = 9.6 \times 10^{-19}$**).
-- **Rainy-Day Calibration:** **`BSS ≥ 5 mm/day = +0.383`** (vs. `+0.170` Same-Lead ENS, `+0.228` AIFS, `-0.046` IFS).
+### 3. Pure Zero-Shot Continental Brazil Transfer (4 Climates, `0` Gradient Steps) & Historic May 2024 RS Flood
+Freezing Rio-trained weights and evaluating zero-shot across **3,000 km of unseen Brazilian climates** (`178` unseen days each, `n = 890` grids/city):
+- **São Paulo (SP, 790 m highland):** **`CRPS = 3.00 mm/day`** (0.1°: `2.91`) vs. Same-Lead ENS `3.72` (**$p = 2.2 \times 10^{-10}$**), AIFS `4.50` | **`BSS ≥ 5 = +0.383`** (vs. `+0.170` ENS).
+- **Porto Alegre (RS, 1,100 km S, extratropical cyclones):** **`CRPS = 2.55 mm/day`** (0.1°: `2.52`) vs. Same-Lead ENS `3.31` (**$p = 8.3 \times 10^{-14}$**), AIFS `4.54` (**`-43.8%`**) | **`BSS ≥ 5 = +0.425`**.
+- **Recife (PE, 1,900 km N, NE Atlantic trade waves):** **`CRPS = 1.37 mm/day`** (0.1°: `1.41`) vs. Same-Lead ENS `1.77` (**$p = 2.8 \times 10^{-14}$**), AIFS `2.23` | **`BSS ≥ 5 = +0.174`** (vs. `-0.034` ENS).
+- **Out-of-Era May 2024 RS Catastrophic Flood (`14` months before training began, AIFS unavailable):** **`CRPS = 11.56 mm/day`**, beating NOAA GFS (`21.48`, `-46.2%`), ECMWF IFS (`15.48`, `-25.3%`), DWD ICON (`15.33`, `-24.6%`), and Same-Lead 3-Model ENS (`12.15`, `-4.9%`).
 
-![Zero-Shot Cross-City Transfer](docs/figures/nature_fig2_zeroshot_brazil.png)
+![Zero-Shot All-Brazil & May 2024 Flood](docs/figures/nature_fig2_zeroshot_brazil.png)
 
-### 4. 16-Storm Conditional Residual Diffusion Nowcasting — `RioDiffNowcast-500` (`10 Train / 2 Val / 4 Sealed Test Storms`, `n = 960`)
+### 4. Multi-Variable Days 1–7 Atmospheric Forecast — `RioAtmos-14D v6` (`Tmax, Tmin, Heatwave, Td2m, 10 m Wind`)
+Thermodynamically invariant multi-model Gaussian CRPS fusion verified on the identical 3-way purged split (`178` unseen days × Leads 1–7) against official INMET stations in Rio + **pure zero-shot** in São Paulo (`780 m` plateau, `0` SP training):
+
+| Variable (`178` Unseen Days, Leads 1–7) | ECMWF IFS ↓ | ECMWF AIFS ↓ | 4-Model ENS ↓ | **`RioAtmos-14D` (Rio Sealed) ↓** | vs. AIFS / ENS | **São Paulo Zero-Shot (Ours vs. ENS / AIFS) ↓** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Daily `Tmax` (°C)** (`SSR 0.83`) | 2.05 | 2.12 | 1.31 | **1.05 °C** (`MAE 1.45`) | **`-50.5%`** / **`-19.7%`** | **1.30 °C** *(1.39 / 1.93)* |
+| **Daily `Tmin` (°C)** (`SSR 0.97`) | 1.25 | 1.20 | 0.91 | **0.69 °C** (`MAE 0.97`) | **`-43.1%`** / **`-24.4%`** | **0.76 °C** *(0.81 / 0.99)* |
+| **Daily `Td2m` (°C)** (`SSR 0.91`) | 0.87 | 0.72 | 0.58 | **0.49 °C** (`MAE 0.68`) | **`-31.6%`** / **`-16.2%`** | **0.71 °C** *(0.81 / 1.04)* |
+| **Daily `U10` Wind (m/s)** (`SSR 0.87`) | 1.02 | 1.12 | 0.68 | **0.36 m/s** (`MAE 0.50`) | **`-68.4%`** / **`-47.5%`** | **0.56 m/s** *(0.56 / 0.79)* |
+| **Daily `V10` Wind (m/s)** (`SSR 0.80`) | 0.91 | 0.93 | 0.69 | **0.41 m/s** (`MAE 0.54`) | **`-56.4%`** / **`-41.3%`** | **0.43 m/s** *(0.50 / 0.73)* |
+| **10 m Vector Wind `vRMSE` (m/s)** | 1.85 | 1.88 | 1.57 | **1.105 m/s** (#1) | **`-41.2%`** / **`-29.8%`** | **1.135 m/s** *(1.230 / 1.429)* |
+
+- **Extreme Heatwave Risk:** `Tmax ≥ 32 °C` (`BSS +0.403`, `AUC 0.931`), `≥ 34 °C` (`BSS +0.301`, `AUC 0.944`), extreme `≥ 36 °C` (**`BSS +0.156`, `AUC 0.956`** vs. negative `-0.065` ENS & `-0.056` IFS!).
+- **Lead-Day 7 `RioAtmos-14D` `Tmax` (`1.63 °C`) & `Tmin` (`0.80 °C`)** still beat **Lead-Day 1 ECMWF AIFS (`2.02 °C` / `1.08 °C`)**!
+
+![RioAtmos-14D v6 Multi-Variable Verification](docs/figures/nature_fig6_multivar_14d.png)
+
+### 5. 16-Storm Conditional Residual Diffusion Nowcasting — `RioDiffNowcast-500` (`10 Train / 2 Val / 4 Sealed Test Storms`, `n = 960`)
 
 | Model | **CRPS (1 km) ↓** | **CRPS (0.1°) ↓** | MAE ↓ | FSS 5 km (≥0.5) ↑ | Extreme FSS ≥ 5 ↑ | **BSS ≥ 0.2 ↑** | **BSS ≥ 2.0 ↑** | **SSR** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -67,7 +86,7 @@ Freezing Rio-trained weights and applying them zero-shot to **São Paulo** (`1,1
 
 ![RioDiffNowcast-500 16-Storm Diffusion](docs/figures/nature_fig3_diffusion_nowcast.png)
 
-### 5. 500 m Surface Microclimate — `RioNH-500` (C++20 3D NH) + `RioPhysNetV2` (Real Rio METARs)
+### 6. 500 m Surface Microclimate — `RioNH-500` (C++20 3D NH) + `RioPhysNetV2` (Real Rio METARs)
 Unseen future 14 h temporal holdout across all 5 official Rio airports (`SBGL, SBRJ, SBSC, SBJR, SBAF`):
 - **T2m MAE:** **`1.56 °C`** (vs. AIFS `1.72 °C`, IFS `1.87 °C`, ICON `2.34 °C`, GFS `2.83 °C`) | **T2m CRPS:** **`1.15 °C`** (-33% vs. AIFS) | **Td MAE:** **`2.08 °C`** | **Wind vRMSE:** **`4.15 m/s`**.
 
@@ -76,17 +95,18 @@ Unseen future 14 h temporal holdout across all 5 official Rio airports (`SBGL, S
 ## Architecture & Modules
 
 - **`VALIDATION_PROTOCOL.md`**: Formal zero-leakage validation specification (3-way splits, 7-day purge gaps, 5-fold Spatial CV, causal `d0`/`d1` rules, Ferro 2014 CRPS audit, native 0.1° verification, moving-block bootstrap).
+- **`ml/rio_atmos_14d_eval.py`**: `RioAtmos-14D v6` thermodynamically invariant multi-variable Days 1–7 probabilistic forecaster (`Tmax`, `Tmin`, `Heatwave Risk`, `Td2m`, `10 m Wind`), Rio 18 m sealed test + Pure Zero-Shot São Paulo transfer.
 - **`data/ingest_brazil_gauges.py`** & **`data/fetch_inmet.py`**: Unified physical rain-gauge pipeline merging INMET, Alerta Rio (`33` 5-min gauges), and CEMADEN (`80+` 10-min gauges) with verified `0 h` UTC alignment, WMO clogged-gauge QC, and 500 m DEM elevation sampling.
 - **`ml/rio_point_gauge_eval.py`**: `RioPointOroNet v5` scale- and plateau-invariant 500 m orographic point-gauge model, 5-fold Double-OOS Spatial CV, elevation-stratified benchmark, São Paulo zero-shot gauges, and 79,452 gauge-hour diffusion nowcast audit.
-- **`data/fetch_brazil_18m.py`**: Builds the 18-month (543-day) + May 2024 CPTEC/INPE DAILY MERGE multi-city archive, AWS Terrarium DEMs, 16 independent Rio storms (`768` hourly MERGE frames), and exact lead-matched causal Open-Meteo lagged forecasts.
-- **`ml/rio_rain_18m_eval.py`**: `RioRain-14D v4` (`TranslationInvariantRainNet`), strict 3-way purged training, native 0.1° audit, and zero-shot cross-city evaluation.
+- **`data/fetch_brazil_18m.py`** & **`scripts/fetch_openmeteo_mac.py`**: Builds the 18-month (543-day) + May 2024 CPTEC/INPE DAILY MERGE multi-city archive, AWS Terrarium DEMs, 16 independent Rio storms (`768` hourly MERGE frames), and exact lead-matched causal Open-Meteo lagged forecasts.
+- **`ml/rio_rain_18m_eval.py`**: `RioRain-14D v4` (`TranslationInvariantRainNet`), strict 3-way purged training, native 0.1° audit, and 4-city All-Brazil + May 2024 RS flood zero-shot evaluation.
 - **`nowcast/rio_diff_nowcast.py`**: `RioDiffNowcast-500` two-stage physics-gated handover + depthwise-separable conditional residual diffusion generator (`16` stochastic members), 4-way ablations, 2D PSD, and 6-hour block-bootstrap CIs.
 - **`physics/rio_nh_core.cpp`** & **`ml/rio_physnet.py`**: C++20 3D Compressible Non-Hydrostatic HEVI solver + `RioPhysNetV2` surface microclimate downscaler.
 - **`notebooks/train_riocast_v4_nature_colab.ipynb`**: Google Colab GPU reproduction & full 4-city + May 2024 RS flood zero-shot notebook.
 
 ---
 
-## Quick Start (v4–v5 Reproducible Pipeline)
+## Quick Start (v4–v6 Reproducible Pipeline)
 
 ```bash
 pip install -r requirements.txt
@@ -94,12 +114,14 @@ make build                                                       # Compile C++20
 PYTHONPATH=. python3 -u data/fetch_brazil_18m.py                 # Build 18-month 4-city & 16-storm archive
 PYTHONPATH=. python3 -u data/fetch_inmet.py                      # Fetch official INMET RJ & SP gauges
 PYTHONPATH=. python3 -u data/ingest_brazil_gauges.py             # Merge INMET + Alerta Rio + CEMADEN (119 gauges)
-PYTHONPATH=. python3 -u ml/rio_rain_18m_eval.py                  # Train & verify RioRain-14D v4 + Zero-Shot
+PYTHONPATH=. python3 -u ml/rio_rain_18m_eval.py                  # Train & verify RioRain-14D v4 + 4-City Zero-Shot
+PYTHONPATH=. python3 -u ml/rio_atmos_14d_eval.py                 # Train & verify RioAtmos-14D v6 (Tmax/Tmin/Td/Wind)
 PYTHONPATH=. python3 -u nowcast/rio_diff_nowcast.py --stage1     # Stage 1 Physics-Gated Handover (10/2/4 split)
 PYTHONPATH=. python3 -u nowcast/rio_diff_nowcast.py --stage2     # Stage 2 Residual Diffusion + Val Ito calibration
 PYTHONPATH=. python3 -u nowcast/rio_diff_nowcast.py --eval       # Sealed Test + PSD + Bootstrap CIs
 PYTHONPATH=. python3 -u ml/rio_point_gauge_eval.py --daily-only  # RioPointOroNet v5 + 5-Fold Spatial CV
 PYTHONPATH=. python3 -u ml/rio_point_gauge_eval.py --nowcast-only # 79,452 Gauge-Hour Diffusion Audit
-PYTHONPATH=. python3 -u render_v4_nature_paper.py                # Render Figs 1-3
+PYTHONPATH=. python3 -u render_v4_nature_paper.py                # Render Figs 1-3 (incl. 4-City + May 2024 Flood)
 PYTHONPATH=. python3 -u render_v5_orographic_figure.py           # Render Fig 5 (119-Gauge Orographic Proof)
+PYTHONPATH=. python3 -u render_v6_atmos_figure.py                # Render Fig 6 (18m Multi-Variable RioAtmos-14D)
 ```

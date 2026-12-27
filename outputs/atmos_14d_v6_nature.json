@@ -1,0 +1,1709 @@
+{
+  "rio_sealed_test": {
+    "tmax": {
+      "NOAA GFS (Global Physics)": {
+        "n_obs": 4035,
+        "mae": 2.124,
+        "rmse": 2.93,
+        "crps": 2.124,
+        "bias": 0.078,
+        "ssr": null
+      },
+      "DWD ICON (Global Physics)": {
+        "n_obs": 3228,
+        "mae": 1.772,
+        "rmse": 2.461,
+        "crps": 1.772,
+        "bias": 0.481,
+        "ssr": null
+      },
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+        "n_obs": 4035,
+        "mae": 2.05,
+        "rmse": 2.65,
+        "crps": 2.05,
+        "bias": -1.128,
+        "ssr": null
+      },
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+        "n_obs": 4035,
+        "mae": 2.115,
+        "rmse": 2.676,
+        "crps": 2.115,
+        "bias": -1.682,
+        "ssr": null
+      },
+      "Global Same-Lead 4-Model ENS": {
+        "n_obs": 4035,
+        "mae": 1.645,
+        "rmse": 2.173,
+        "crps": 1.307,
+        "bias": -0.63,
+        "ssr": 0.775
+      },
+      "Global Causal Lagged ENS": {
+        "n_obs": 4035,
+        "mae": 1.84,
+        "rmse": 2.366,
+        "crps": 1.382,
+        "bias": -0.667,
+        "ssr": 0.84
+      },
+      "RioAtmos-14D (Ours)": {
+        "n_obs": 4035,
+        "mae": 1.449,
+        "rmse": 1.99,
+        "crps": 1.046,
+        "bias": -0.113,
+        "ssr": 0.827
+      }
+    },
+    "tmin": {
+      "NOAA GFS (Global Physics)": {
+        "n_obs": 4035,
+        "mae": 1.363,
+        "rmse": 1.759,
+        "crps": 1.363,
+        "bias": -0.43,
+        "ssr": null
+      },
+      "DWD ICON (Global Physics)": {
+        "n_obs": 3228,
+        "mae": 1.221,
+        "rmse": 1.565,
+        "crps": 1.221,
+        "bias": 0.607,
+        "ssr": null
+      },
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+        "n_obs": 4035,
+        "mae": 1.251,
+        "rmse": 1.623,
+        "crps": 1.251,
+        "bias": 0.357,
+        "ssr": null
+      },
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+        "n_obs": 4035,
+        "mae": 1.203,
+        "rmse": 1.585,
+        "crps": 1.203,
+        "bias": 0.622,
+        "ssr": null
+      },
+      "Global Same-Lead 4-Model ENS": {
+        "n_obs": 4035,
+        "mae": 1.119,
+        "rmse": 1.473,
+        "crps": 0.911,
+        "bias": 0.275,
+        "ssr": 0.517
+      },
+      "Global Causal Lagged ENS": {
+        "n_obs": 4035,
+        "mae": 1.161,
+        "rmse": 1.531,
+        "crps": 0.91,
+        "bias": 0.312,
+        "ssr": 0.59
+      },
+      "RioAtmos-14D (Ours)": {
+        "n_obs": 4035,
+        "mae": 0.974,
+        "rmse": 1.27,
+        "crps": 0.686,
+        "bias": 0.167,
+        "ssr": 0.966
+      }
+    },
+    "td2m": {
+      "NOAA GFS (Global Physics)": {
+        "n_obs": 3765,
+        "mae": 1.189,
+        "rmse": 1.608,
+        "crps": 1.189,
+        "bias": -0.709,
+        "ssr": null
+      },
+      "DWD ICON (Global Physics)": {
+        "n_obs": 3012,
+        "mae": 0.912,
+        "rmse": 1.176,
+        "crps": 0.912,
+        "bias": 0.457,
+        "ssr": null
+      },
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+        "n_obs": 3765,
+        "mae": 0.871,
+        "rmse": 1.131,
+        "crps": 0.871,
+        "bias": 0.244,
+        "ssr": null
+      },
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+        "n_obs": 3765,
+        "mae": 0.718,
+        "rmse": 0.948,
+        "crps": 0.718,
+        "bias": 0.077,
+        "ssr": null
+      },
+      "Global Same-Lead 4-Model ENS": {
+        "n_obs": 3765,
+        "mae": 0.745,
+        "rmse": 0.982,
+        "crps": 0.583,
+        "bias": -0.007,
+        "ssr": 0.81
+      },
+      "Global Causal Lagged ENS": {
+        "n_obs": 3765,
+        "mae": 0.807,
+        "rmse": 1.042,
+        "crps": 0.597,
+        "bias": 0.004,
+        "ssr": 0.923
+      },
+      "RioAtmos-14D (Ours)": {
+        "n_obs": 3765,
+        "mae": 0.681,
+        "rmse": 0.901,
+        "crps": 0.492,
+        "bias": -0.145,
+        "ssr": 0.912
+      }
+    },
+    "u10": {
+      "NOAA GFS (Global Physics)": {
+        "n_obs": 3705,
+        "mae": 0.804,
+        "rmse": 1.088,
+        "crps": 0.804,
+        "bias": -0.246,
+        "ssr": null
+      },
+      "DWD ICON (Global Physics)": {
+        "n_obs": 2964,
+        "mae": 0.798,
+        "rmse": 1.07,
+        "crps": 0.798,
+        "bias": -0.272,
+        "ssr": null
+      },
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+        "n_obs": 3705,
+        "mae": 1.022,
+        "rmse": 1.381,
+        "crps": 1.022,
+        "bias": -0.449,
+        "ssr": null
+      },
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+        "n_obs": 3705,
+        "mae": 1.12,
+        "rmse": 1.443,
+        "crps": 1.12,
+        "bias": -0.549,
+        "ssr": null
+      },
+      "Global Same-Lead 4-Model ENS": {
+        "n_obs": 3705,
+        "mae": 0.839,
+        "rmse": 1.121,
+        "crps": 0.677,
+        "bias": -0.383,
+        "ssr": 0.548
+      },
+      "Global Causal Lagged ENS": {
+        "n_obs": 3705,
+        "mae": 0.842,
+        "rmse": 1.124,
+        "crps": 0.644,
+        "bias": -0.369,
+        "ssr": 0.681
+      },
+      "RioAtmos-14D (Ours)": {
+        "n_obs": 3705,
+        "mae": 0.496,
+        "rmse": 0.756,
+        "crps": 0.357,
+        "bias": -0.041,
+        "ssr": 0.868
+      }
+    },
+    "v10": {
+      "NOAA GFS (Global Physics)": {
+        "n_obs": 3705,
+        "mae": 0.902,
+        "rmse": 1.211,
+        "crps": 0.902,
+        "bias": -0.097,
+        "ssr": null
+      },
+      "DWD ICON (Global Physics)": {
+        "n_obs": 2964,
+        "mae": 0.801,
+        "rmse": 1.086,
+        "crps": 0.801,
+        "bias": 0.099,
+        "ssr": null
+      },
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+        "n_obs": 3705,
+        "mae": 0.912,
+        "rmse": 1.225,
+        "crps": 0.912,
+        "bias": 0.134,
+        "ssr": null
+      },
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+        "n_obs": 3705,
+        "mae": 0.925,
+        "rmse": 1.202,
+        "crps": 0.925,
+        "bias": -0.008,
+        "ssr": null
+      },
+      "Global Same-Lead 4-Model ENS": {
+        "n_obs": 3705,
+        "mae": 0.823,
+        "rmse": 1.104,
+        "crps": 0.687,
+        "bias": 0.028,
+        "ssr": 0.421
+      },
+      "Global Causal Lagged ENS": {
+        "n_obs": 3705,
+        "mae": 0.834,
+        "rmse": 1.114,
+        "crps": 0.655,
+        "bias": 0.015,
+        "ssr": 0.552
+      },
+      "RioAtmos-14D (Ours)": {
+        "n_obs": 3705,
+        "mae": 0.544,
+        "rmse": 0.806,
+        "crps": 0.407,
+        "bias": -0.011,
+        "ssr": 0.796
+      }
+    }
+  },
+  "rio_by_lead": {
+    "tmax": {
+      "Day 1": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 807,
+          "mae": 1.041,
+          "rmse": 1.412,
+          "crps": 0.748,
+          "bias": -0.15,
+          "ssr": 0.956
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 807,
+          "mae": 1.254,
+          "rmse": 1.596,
+          "crps": 0.968,
+          "bias": -0.673,
+          "ssr": 0.881
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 807,
+          "mae": 2.013,
+          "rmse": 2.533,
+          "crps": 2.013,
+          "bias": -1.83,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 807,
+          "mae": 1.66,
+          "rmse": 2.159,
+          "crps": 1.66,
+          "bias": -1.103,
+          "ssr": null
+        }
+      },
+      "Day 2": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 807,
+          "mae": 1.109,
+          "rmse": 1.496,
+          "crps": 0.8,
+          "bias": -0.108,
+          "ssr": 0.987
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 807,
+          "mae": 1.333,
+          "rmse": 1.717,
+          "crps": 1.052,
+          "bias": -0.583,
+          "ssr": 0.939
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 807,
+          "mae": 2.067,
+          "rmse": 2.598,
+          "crps": 2.067,
+          "bias": -1.871,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 807,
+          "mae": 1.779,
+          "rmse": 2.28,
+          "crps": 1.779,
+          "bias": -1.033,
+          "ssr": null
+        }
+      },
+      "Day 3": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 807,
+          "mae": 1.257,
+          "rmse": 1.676,
+          "crps": 0.907,
+          "bias": -0.102,
+          "ssr": 0.918
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 807,
+          "mae": 1.45,
+          "rmse": 1.872,
+          "crps": 1.156,
+          "bias": -0.578,
+          "ssr": 0.883
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 807,
+          "mae": 2.075,
+          "rmse": 2.613,
+          "crps": 2.075,
+          "bias": -1.8,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 807,
+          "mae": 1.921,
+          "rmse": 2.445,
+          "crps": 1.921,
+          "bias": -1.027,
+          "ssr": null
+        }
+      },
+      "Day 5": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 807,
+          "mae": 1.57,
+          "rmse": 2.066,
+          "crps": 1.136,
+          "bias": 0.01,
+          "ssr": 0.813
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 807,
+          "mae": 1.755,
+          "rmse": 2.292,
+          "crps": 1.386,
+          "bias": -0.443,
+          "ssr": 0.765
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 807,
+          "mae": 2.099,
+          "rmse": 2.654,
+          "crps": 2.099,
+          "bias": -1.626,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 807,
+          "mae": 2.133,
+          "rmse": 2.707,
+          "crps": 2.133,
+          "bias": -0.921,
+          "ssr": null
+        }
+      },
+      "Day 7": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 807,
+          "mae": 2.267,
+          "rmse": 2.914,
+          "crps": 1.638,
+          "bias": -0.215,
+          "ssr": 0.715
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 807,
+          "mae": 2.433,
+          "rmse": 3.06,
+          "crps": 1.97,
+          "bias": -0.875,
+          "ssr": 0.638
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 807,
+          "mae": 2.321,
+          "rmse": 2.962,
+          "crps": 2.321,
+          "bias": -1.282,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 807,
+          "mae": 2.758,
+          "rmse": 3.456,
+          "crps": 2.758,
+          "bias": -1.554,
+          "ssr": null
+        }
+      }
+    },
+    "tmin": {
+      "Day 1": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 807,
+          "mae": 0.864,
+          "rmse": 1.124,
+          "crps": 0.603,
+          "bias": 0.173,
+          "ssr": 0.988
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 807,
+          "mae": 0.984,
+          "rmse": 1.284,
+          "crps": 0.784,
+          "bias": 0.147,
+          "ssr": 0.534
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 807,
+          "mae": 1.076,
+          "rmse": 1.436,
+          "crps": 1.076,
+          "bias": 0.484,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 807,
+          "mae": 1.08,
+          "rmse": 1.386,
+          "crps": 1.08,
+          "bias": 0.239,
+          "ssr": null
+        }
+      },
+      "Day 2": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 807,
+          "mae": 0.912,
+          "rmse": 1.181,
+          "crps": 0.638,
+          "bias": 0.217,
+          "ssr": 0.967
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 807,
+          "mae": 1.04,
+          "rmse": 1.353,
+          "crps": 0.837,
+          "bias": 0.269,
+          "ssr": 0.528
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 807,
+          "mae": 1.127,
+          "rmse": 1.499,
+          "crps": 1.127,
+          "bias": 0.571,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 807,
+          "mae": 1.173,
+          "rmse": 1.489,
+          "crps": 1.173,
+          "bias": 0.3,
+          "ssr": null
+        }
+      },
+      "Day 3": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 807,
+          "mae": 0.943,
+          "rmse": 1.217,
+          "crps": 0.661,
+          "bias": 0.203,
+          "ssr": 0.962
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 807,
+          "mae": 1.073,
+          "rmse": 1.402,
+          "crps": 0.866,
+          "bias": 0.295,
+          "ssr": 0.512
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 807,
+          "mae": 1.166,
+          "rmse": 1.544,
+          "crps": 1.166,
+          "bias": 0.606,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 807,
+          "mae": 1.179,
+          "rmse": 1.508,
+          "crps": 1.179,
+          "bias": 0.3,
+          "ssr": null
+        }
+      },
+      "Day 5": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 807,
+          "mae": 1.039,
+          "rmse": 1.344,
+          "crps": 0.734,
+          "bias": 0.159,
+          "ssr": 0.917
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 807,
+          "mae": 1.141,
+          "rmse": 1.498,
+          "crps": 0.932,
+          "bias": 0.336,
+          "ssr": 0.523
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 807,
+          "mae": 1.271,
+          "rmse": 1.655,
+          "crps": 1.271,
+          "bias": 0.697,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 807,
+          "mae": 1.283,
+          "rmse": 1.635,
+          "crps": 1.283,
+          "bias": 0.294,
+          "ssr": null
+        }
+      },
+      "Day 7": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 807,
+          "mae": 1.113,
+          "rmse": 1.455,
+          "crps": 0.792,
+          "bias": 0.084,
+          "ssr": 0.997
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 807,
+          "mae": 1.358,
+          "rmse": 1.776,
+          "crps": 1.135,
+          "bias": 0.328,
+          "ssr": 0.499
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 807,
+          "mae": 1.374,
+          "rmse": 1.771,
+          "crps": 1.374,
+          "bias": 0.751,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 807,
+          "mae": 1.539,
+          "rmse": 2.022,
+          "crps": 1.539,
+          "bias": 0.651,
+          "ssr": null
+        }
+      }
+    },
+    "td2m": {
+      "Day 1": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 753,
+          "mae": 0.487,
+          "rmse": 0.624,
+          "crps": 0.354,
+          "bias": -0.127,
+          "ssr": 1.205
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 753,
+          "mae": 0.545,
+          "rmse": 0.686,
+          "crps": 0.423,
+          "bias": -0.072,
+          "ssr": 1.023
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 753,
+          "mae": 0.559,
+          "rmse": 0.707,
+          "crps": 0.559,
+          "bias": -0.013,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 753,
+          "mae": 0.601,
+          "rmse": 0.762,
+          "crps": 0.601,
+          "bias": 0.175,
+          "ssr": null
+        }
+      },
+      "Day 2": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 753,
+          "mae": 0.543,
+          "rmse": 0.695,
+          "crps": 0.392,
+          "bias": -0.135,
+          "ssr": 1.109
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 753,
+          "mae": 0.602,
+          "rmse": 0.767,
+          "crps": 0.467,
+          "bias": -0.021,
+          "ssr": 0.971
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 753,
+          "mae": 0.591,
+          "rmse": 0.757,
+          "crps": 0.591,
+          "bias": -0.007,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 753,
+          "mae": 0.707,
+          "rmse": 0.894,
+          "crps": 0.707,
+          "bias": 0.24,
+          "ssr": null
+        }
+      },
+      "Day 3": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 753,
+          "mae": 0.584,
+          "rmse": 0.744,
+          "crps": 0.417,
+          "bias": -0.117,
+          "ssr": 1.063
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 753,
+          "mae": 0.653,
+          "rmse": 0.831,
+          "crps": 0.502,
+          "bias": 0.038,
+          "ssr": 0.894
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 753,
+          "mae": 0.62,
+          "rmse": 0.792,
+          "crps": 0.62,
+          "bias": 0.046,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 753,
+          "mae": 0.781,
+          "rmse": 0.966,
+          "crps": 0.781,
+          "bias": 0.297,
+          "ssr": null
+        }
+      },
+      "Day 5": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 753,
+          "mae": 0.788,
+          "rmse": 1.029,
+          "crps": 0.571,
+          "bias": -0.139,
+          "ssr": 0.805
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 753,
+          "mae": 0.862,
+          "rmse": 1.135,
+          "crps": 0.679,
+          "bias": 0.049,
+          "ssr": 0.754
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 753,
+          "mae": 0.824,
+          "rmse": 1.071,
+          "crps": 0.824,
+          "bias": 0.134,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 753,
+          "mae": 0.987,
+          "rmse": 1.243,
+          "crps": 0.987,
+          "bias": 0.27,
+          "ssr": null
+        }
+      },
+      "Day 7": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 753,
+          "mae": 1.005,
+          "rmse": 1.255,
+          "crps": 0.725,
+          "bias": -0.207,
+          "ssr": 0.758
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 753,
+          "mae": 1.064,
+          "rmse": 1.338,
+          "crps": 0.843,
+          "bias": -0.027,
+          "ssr": 0.684
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 753,
+          "mae": 0.994,
+          "rmse": 1.282,
+          "crps": 0.994,
+          "bias": 0.227,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 753,
+          "mae": 1.281,
+          "rmse": 1.592,
+          "crps": 1.281,
+          "bias": 0.236,
+          "ssr": null
+        }
+      }
+    },
+    "u10": {
+      "Day 1": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 741,
+          "mae": 0.419,
+          "rmse": 0.598,
+          "crps": 0.304,
+          "bias": -0.077,
+          "ssr": 0.963
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 741,
+          "mae": 0.787,
+          "rmse": 1.053,
+          "crps": 0.646,
+          "bias": -0.412,
+          "ssr": 0.472
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 741,
+          "mae": 1.065,
+          "rmse": 1.38,
+          "crps": 1.065,
+          "bias": -0.52,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 741,
+          "mae": 0.897,
+          "rmse": 1.241,
+          "crps": 0.897,
+          "bias": -0.474,
+          "ssr": null
+        }
+      },
+      "Day 2": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 741,
+          "mae": 0.436,
+          "rmse": 0.644,
+          "crps": 0.317,
+          "bias": -0.069,
+          "ssr": 0.911
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 741,
+          "mae": 0.789,
+          "rmse": 1.057,
+          "crps": 0.643,
+          "bias": -0.404,
+          "ssr": 0.496
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 741,
+          "mae": 1.079,
+          "rmse": 1.389,
+          "crps": 1.079,
+          "bias": -0.568,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 741,
+          "mae": 0.913,
+          "rmse": 1.242,
+          "crps": 0.913,
+          "bias": -0.472,
+          "ssr": null
+        }
+      },
+      "Day 3": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 741,
+          "mae": 0.461,
+          "rmse": 0.68,
+          "crps": 0.33,
+          "bias": -0.03,
+          "ssr": 0.886
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 741,
+          "mae": 0.8,
+          "rmse": 1.056,
+          "crps": 0.636,
+          "bias": -0.355,
+          "ssr": 0.529
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 741,
+          "mae": 1.075,
+          "rmse": 1.376,
+          "crps": 1.075,
+          "bias": -0.557,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 741,
+          "mae": 0.957,
+          "rmse": 1.288,
+          "crps": 0.957,
+          "bias": -0.404,
+          "ssr": null
+        }
+      },
+      "Day 5": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 741,
+          "mae": 0.525,
+          "rmse": 0.809,
+          "crps": 0.378,
+          "bias": -0.042,
+          "ssr": 0.792
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 741,
+          "mae": 0.852,
+          "rmse": 1.143,
+          "crps": 0.683,
+          "bias": -0.402,
+          "ssr": 0.589
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 741,
+          "mae": 1.167,
+          "rmse": 1.497,
+          "crps": 1.167,
+          "bias": -0.633,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 741,
+          "mae": 1.104,
+          "rmse": 1.455,
+          "crps": 1.104,
+          "bias": -0.485,
+          "ssr": null
+        }
+      },
+      "Day 7": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 741,
+          "mae": 0.639,
+          "rmse": 0.985,
+          "crps": 0.455,
+          "bias": 0.014,
+          "ssr": 0.851
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 741,
+          "mae": 0.968,
+          "rmse": 1.28,
+          "crps": 0.778,
+          "bias": -0.34,
+          "ssr": 0.607
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 741,
+          "mae": 1.214,
+          "rmse": 1.565,
+          "crps": 1.214,
+          "bias": -0.469,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 741,
+          "mae": 1.24,
+          "rmse": 1.636,
+          "crps": 1.24,
+          "bias": -0.412,
+          "ssr": null
+        }
+      }
+    },
+    "v10": {
+      "Day 1": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 741,
+          "mae": 0.486,
+          "rmse": 0.721,
+          "crps": 0.362,
+          "bias": 0.016,
+          "ssr": 0.842
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 741,
+          "mae": 0.755,
+          "rmse": 1.024,
+          "crps": 0.645,
+          "bias": 0.07,
+          "ssr": 0.319
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 741,
+          "mae": 0.874,
+          "rmse": 1.144,
+          "crps": 0.874,
+          "bias": 0.034,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 741,
+          "mae": 0.821,
+          "rmse": 1.105,
+          "crps": 0.821,
+          "bias": 0.157,
+          "ssr": null
+        }
+      },
+      "Day 2": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 741,
+          "mae": 0.495,
+          "rmse": 0.733,
+          "crps": 0.368,
+          "bias": -0.01,
+          "ssr": 0.847
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 741,
+          "mae": 0.776,
+          "rmse": 1.042,
+          "crps": 0.655,
+          "bias": 0.017,
+          "ssr": 0.358
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 741,
+          "mae": 0.877,
+          "rmse": 1.142,
+          "crps": 0.877,
+          "bias": 0.007,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 741,
+          "mae": 0.845,
+          "rmse": 1.137,
+          "crps": 0.845,
+          "bias": 0.124,
+          "ssr": null
+        }
+      },
+      "Day 3": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 741,
+          "mae": 0.51,
+          "rmse": 0.743,
+          "crps": 0.377,
+          "bias": 0.003,
+          "ssr": 0.859
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 741,
+          "mae": 0.801,
+          "rmse": 1.072,
+          "crps": 0.665,
+          "bias": 0.046,
+          "ssr": 0.39
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 741,
+          "mae": 0.889,
+          "rmse": 1.162,
+          "crps": 0.889,
+          "bias": 0.003,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 741,
+          "mae": 0.86,
+          "rmse": 1.162,
+          "crps": 0.86,
+          "bias": 0.162,
+          "ssr": null
+        }
+      },
+      "Day 5": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 741,
+          "mae": 0.589,
+          "rmse": 0.861,
+          "crps": 0.439,
+          "bias": -0.022,
+          "ssr": 0.745
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 741,
+          "mae": 0.849,
+          "rmse": 1.129,
+          "crps": 0.69,
+          "bias": -0.007,
+          "ssr": 0.455
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 741,
+          "mae": 0.94,
+          "rmse": 1.222,
+          "crps": 0.94,
+          "bias": -0.046,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 741,
+          "mae": 0.935,
+          "rmse": 1.244,
+          "crps": 0.935,
+          "bias": 0.086,
+          "ssr": null
+        }
+      },
+      "Day 7": {
+        "RioAtmos-14D (Ours)": {
+          "n_obs": 741,
+          "mae": 0.642,
+          "rmse": 0.948,
+          "crps": 0.49,
+          "bias": -0.04,
+          "ssr": 0.734
+        },
+        "Global Same-Lead 4-Model ENS": {
+          "n_obs": 741,
+          "mae": 0.933,
+          "rmse": 1.241,
+          "crps": 0.78,
+          "bias": 0.012,
+          "ssr": 0.506
+        },
+        "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+          "n_obs": 741,
+          "mae": 1.043,
+          "rmse": 1.327,
+          "crps": 1.043,
+          "bias": -0.039,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+          "n_obs": 741,
+          "mae": 1.097,
+          "rmse": 1.444,
+          "crps": 1.097,
+          "bias": 0.143,
+          "ssr": null
+        }
+      }
+    }
+  },
+  "rio_bootstrap_95ci": {
+    "tmax": {
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+        "mean_diff": -1.0571,
+        "ci95_lo": -1.2439,
+        "ci95_hi": -0.8785,
+        "p_value": 6.2735031575125626e-21,
+        "rel_pct": -50.48,
+        "n_days": 153
+      },
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+        "mean_diff": -0.989,
+        "ci95_lo": -1.1605,
+        "ci95_hi": -0.8228,
+        "p_value": 1.0831164843928866e-23,
+        "rel_pct": -48.81,
+        "n_days": 153
+      },
+      "Global Same-Lead 4-Model ENS": {
+        "mean_diff": -0.2538,
+        "ci95_lo": -0.3344,
+        "ci95_hi": -0.1822,
+        "p_value": 3.5152150060820526e-12,
+        "rel_pct": -19.66,
+        "n_days": 153
+      },
+      "Global Causal Lagged ENS": {
+        "mean_diff": -0.3272,
+        "ci95_lo": -0.4276,
+        "ci95_hi": -0.2325,
+        "p_value": 8.209946692534206e-13,
+        "rel_pct": -23.98,
+        "n_days": 153
+      }
+    },
+    "tmin": {
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+        "mean_diff": -0.5192,
+        "ci95_lo": -0.6194,
+        "ci95_hi": -0.4191,
+        "p_value": 4.21758526091607e-26,
+        "rel_pct": -43.06,
+        "n_days": 153
+      },
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+        "mean_diff": -0.5634,
+        "ci95_lo": -0.6324,
+        "ci95_hi": -0.4892,
+        "p_value": 8.486727129169553e-27,
+        "rel_pct": -45.08,
+        "n_days": 153
+      },
+      "Global Same-Lead 4-Model ENS": {
+        "mean_diff": -0.2217,
+        "ci95_lo": -0.2745,
+        "ci95_hi": -0.1685,
+        "p_value": 7.385095598042879e-23,
+        "rel_pct": -24.41,
+        "n_days": 153
+      },
+      "Global Causal Lagged ENS": {
+        "mean_diff": -0.2219,
+        "ci95_lo": -0.2844,
+        "ci95_hi": -0.1603,
+        "p_value": 1.658816125558126e-19,
+        "rel_pct": -24.43,
+        "n_days": 153
+      }
+    },
+    "td2m": {
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+        "mean_diff": -0.2237,
+        "ci95_lo": -0.2601,
+        "ci95_hi": -0.1865,
+        "p_value": 5.561849016451976e-24,
+        "rel_pct": -31.61,
+        "n_days": 153
+      },
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+        "mean_diff": -0.3878,
+        "ci95_lo": -0.4499,
+        "ci95_hi": -0.327,
+        "p_value": 6.102840867955181e-24,
+        "rel_pct": -44.49,
+        "n_days": 153
+      },
+      "Global Same-Lead 4-Model ENS": {
+        "mean_diff": -0.0935,
+        "ci95_lo": -0.118,
+        "ci95_hi": -0.0673,
+        "p_value": 7.117274525751062e-15,
+        "rel_pct": -16.19,
+        "n_days": 153
+      },
+      "Global Causal Lagged ENS": {
+        "mean_diff": -0.107,
+        "ci95_lo": -0.1391,
+        "ci95_hi": -0.0753,
+        "p_value": 1.701885272009368e-11,
+        "rel_pct": -18.11,
+        "n_days": 153
+      }
+    },
+    "u10": {
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+        "mean_diff": -0.7624,
+        "ci95_lo": -0.8552,
+        "ci95_hi": -0.6678,
+        "p_value": 7.393547603776528e-27,
+        "rel_pct": -68.38,
+        "n_days": 153
+      },
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+        "mean_diff": -0.6638,
+        "ci95_lo": -0.7433,
+        "ci95_hi": -0.579,
+        "p_value": 9.002949565454087e-27,
+        "rel_pct": -65.31,
+        "n_days": 153
+      },
+      "Global Same-Lead 4-Model ENS": {
+        "mean_diff": -0.319,
+        "ci95_lo": -0.3671,
+        "ci95_hi": -0.2698,
+        "p_value": 1.7543836207648719e-26,
+        "rel_pct": -47.5,
+        "n_days": 153
+      },
+      "Global Causal Lagged ENS": {
+        "mean_diff": -0.2848,
+        "ci95_lo": -0.3333,
+        "ci95_hi": -0.2383,
+        "p_value": 1.1749394041254773e-25,
+        "rel_pct": -44.68,
+        "n_days": 153
+      }
+    },
+    "v10": {
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+        "mean_diff": -0.5266,
+        "ci95_lo": -0.5878,
+        "ci95_hi": -0.4623,
+        "p_value": 7.393547603776528e-27,
+        "rel_pct": -56.36,
+        "n_days": 153
+      },
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+        "mean_diff": -0.5104,
+        "ci95_lo": -0.5771,
+        "ci95_hi": -0.4466,
+        "p_value": 7.843817151784712e-27,
+        "rel_pct": -55.58,
+        "n_days": 153
+      },
+      "Global Same-Lead 4-Model ENS": {
+        "mean_diff": -0.2867,
+        "ci95_lo": -0.3352,
+        "ci95_hi": -0.2428,
+        "p_value": 7.843817151784712e-27,
+        "rel_pct": -41.28,
+        "n_days": 153
+      },
+      "Global Causal Lagged ENS": {
+        "mean_diff": -0.2547,
+        "ci95_lo": -0.3057,
+        "ci95_hi": -0.2099,
+        "p_value": 8.305194899533095e-26,
+        "rel_pct": -38.45,
+        "n_days": 153
+      }
+    }
+  },
+  "saopaulo_zeroshot": {
+    "tmax": {
+      "NOAA GFS (Global Physics)": {
+        "n_obs": 1465,
+        "mae": 2.387,
+        "rmse": 3.28,
+        "crps": 2.387,
+        "bias": 0.675,
+        "ssr": null
+      },
+      "DWD ICON (Global Physics)": {
+        "n_obs": 1172,
+        "mae": 1.843,
+        "rmse": 2.433,
+        "crps": 1.843,
+        "bias": -0.144,
+        "ssr": null
+      },
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+        "n_obs": 1465,
+        "mae": 2.056,
+        "rmse": 2.719,
+        "crps": 2.056,
+        "bias": -0.331,
+        "ssr": null
+      },
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+        "n_obs": 1465,
+        "mae": 1.927,
+        "rmse": 2.527,
+        "crps": 1.927,
+        "bias": -1.105,
+        "ssr": null
+      },
+      "Global Same-Lead 4-Model ENS": {
+        "n_obs": 1465,
+        "mae": 1.759,
+        "rmse": 2.348,
+        "crps": 1.39,
+        "bias": -0.243,
+        "ssr": 0.681
+      },
+      "RioAtmos-14D (Pure Zero-Shot!)": {
+        "n_obs": 1465,
+        "mae": 1.788,
+        "rmse": 2.383,
+        "crps": 1.299,
+        "bias": 0.499,
+        "ssr": 0.678
+      }
+    },
+    "tmin": {
+      "NOAA GFS (Global Physics)": {
+        "n_obs": 1465,
+        "mae": 1.181,
+        "rmse": 1.551,
+        "crps": 1.181,
+        "bias": -0.179,
+        "ssr": null
+      },
+      "DWD ICON (Global Physics)": {
+        "n_obs": 1172,
+        "mae": 1.354,
+        "rmse": 1.747,
+        "crps": 1.354,
+        "bias": -0.5,
+        "ssr": null
+      },
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+        "n_obs": 1465,
+        "mae": 1.155,
+        "rmse": 1.491,
+        "crps": 1.155,
+        "bias": -0.553,
+        "ssr": null
+      },
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+        "n_obs": 1465,
+        "mae": 0.992,
+        "rmse": 1.254,
+        "crps": 0.992,
+        "bias": -0.12,
+        "ssr": null
+      },
+      "Global Same-Lead 4-Model ENS": {
+        "n_obs": 1465,
+        "mae": 1.024,
+        "rmse": 1.31,
+        "crps": 0.815,
+        "bias": -0.324,
+        "ssr": 0.595
+      },
+      "RioAtmos-14D (Pure Zero-Shot!)": {
+        "n_obs": 1465,
+        "mae": 1.068,
+        "rmse": 1.378,
+        "crps": 0.756,
+        "bias": -0.505,
+        "ssr": 0.964
+      }
+    },
+    "td2m": {
+      "NOAA GFS (Global Physics)": {
+        "n_obs": 1465,
+        "mae": 1.49,
+        "rmse": 2.04,
+        "crps": 1.49,
+        "bias": -0.614,
+        "ssr": null
+      },
+      "DWD ICON (Global Physics)": {
+        "n_obs": 1172,
+        "mae": 1.133,
+        "rmse": 1.485,
+        "crps": 1.133,
+        "bias": 0.442,
+        "ssr": null
+      },
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+        "n_obs": 1465,
+        "mae": 1.199,
+        "rmse": 1.521,
+        "crps": 1.199,
+        "bias": 0.408,
+        "ssr": null
+      },
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+        "n_obs": 1465,
+        "mae": 1.044,
+        "rmse": 1.315,
+        "crps": 1.044,
+        "bias": 0.672,
+        "ssr": null
+      },
+      "Global Same-Lead 4-Model ENS": {
+        "n_obs": 1465,
+        "mae": 1.029,
+        "rmse": 1.309,
+        "crps": 0.81,
+        "bias": 0.215,
+        "ssr": 0.755
+      },
+      "RioAtmos-14D (Pure Zero-Shot!)": {
+        "n_obs": 1465,
+        "mae": 0.974,
+        "rmse": 1.219,
+        "crps": 0.713,
+        "bias": 0.268,
+        "ssr": 0.671
+      }
+    },
+    "u10": {
+      "NOAA GFS (Global Physics)": {
+        "n_obs": 1465,
+        "mae": 0.807,
+        "rmse": 1.08,
+        "crps": 0.807,
+        "bias": -0.188,
+        "ssr": null
+      },
+      "DWD ICON (Global Physics)": {
+        "n_obs": 1172,
+        "mae": 0.665,
+        "rmse": 0.842,
+        "crps": 0.665,
+        "bias": 0.162,
+        "ssr": null
+      },
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+        "n_obs": 1465,
+        "mae": 0.706,
+        "rmse": 0.925,
+        "crps": 0.706,
+        "bias": -0.037,
+        "ssr": null
+      },
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+        "n_obs": 1465,
+        "mae": 0.79,
+        "rmse": 1.057,
+        "crps": 0.79,
+        "bias": -0.052,
+        "ssr": null
+      },
+      "Global Same-Lead 4-Model ENS": {
+        "n_obs": 1465,
+        "mae": 0.675,
+        "rmse": 0.902,
+        "crps": 0.561,
+        "bias": -0.043,
+        "ssr": 0.473
+      },
+      "RioAtmos-14D (Pure Zero-Shot!)": {
+        "n_obs": 1465,
+        "mae": 0.711,
+        "rmse": 0.884,
+        "crps": 0.555,
+        "bias": 0.509,
+        "ssr": 0.455
+      }
+    },
+    "v10": {
+      "NOAA GFS (Global Physics)": {
+        "n_obs": 1465,
+        "mae": 0.769,
+        "rmse": 1.039,
+        "crps": 0.769,
+        "bias": -0.094,
+        "ssr": null
+      },
+      "DWD ICON (Global Physics)": {
+        "n_obs": 1172,
+        "mae": 0.554,
+        "rmse": 0.747,
+        "crps": 0.554,
+        "bias": -0.055,
+        "ssr": null
+      },
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+        "n_obs": 1465,
+        "mae": 0.732,
+        "rmse": 0.989,
+        "crps": 0.732,
+        "bias": -0.269,
+        "ssr": null
+      },
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+        "n_obs": 1465,
+        "mae": 0.726,
+        "rmse": 0.962,
+        "crps": 0.726,
+        "bias": -0.302,
+        "ssr": null
+      },
+      "Global Same-Lead 4-Model ENS": {
+        "n_obs": 1465,
+        "mae": 0.625,
+        "rmse": 0.835,
+        "crps": 0.503,
+        "bias": -0.185,
+        "ssr": 0.589
+      },
+      "RioAtmos-14D (Pure Zero-Shot!)": {
+        "n_obs": 1465,
+        "mae": 0.567,
+        "rmse": 0.712,
+        "crps": 0.427,
+        "bias": -0.353,
+        "ssr": 0.61
+      }
+    }
+  },
+  "heatwave_risk": {
+    ">=32C": {
+      "RioAtmos-14D (Ours)": {
+        "bss": 0.4028,
+        "auc": 0.9314,
+        "n_events": 610
+      },
+      "Global Same-Lead 4-Model ENS": {
+        "bss": 0.277,
+        "auc": 0.8187,
+        "n_events": 610
+      },
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+        "bss": 0.175,
+        "auc": 0.9122,
+        "n_events": 610
+      },
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+        "bss": 0.2686,
+        "auc": 0.9069,
+        "n_events": 610
+      }
+    },
+    ">=34C": {
+      "RioAtmos-14D (Ours)": {
+        "bss": 0.3008,
+        "auc": 0.9438,
+        "n_events": 235
+      },
+      "Global Same-Lead 4-Model ENS": {
+        "bss": 0.1339,
+        "auc": 0.7646,
+        "n_events": 235
+      },
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+        "bss": 0.1178,
+        "auc": 0.9203,
+        "n_events": 235
+      },
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+        "bss": 0.1527,
+        "auc": 0.9211,
+        "n_events": 235
+      }
+    },
+    ">=36C": {
+      "RioAtmos-14D (Ours)": {
+        "bss": 0.1558,
+        "auc": 0.9556,
+        "n_events": 50
+      },
+      "Global Same-Lead 4-Model ENS": {
+        "bss": -0.0649,
+        "auc": 0.7593,
+        "n_events": 50
+      },
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+        "bss": 0.0737,
+        "auc": 0.9477,
+        "n_events": 50
+      },
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+        "bss": -0.056,
+        "auc": 0.9386,
+        "n_events": 50
+      }
+    }
+  },
+  "val_meta": {
+    "tmax": {
+      "mean_val_crps": 0.7196,
+      "best_epochs": [
+        9,
+        13,
+        8
+      ]
+    },
+    "tmin": {
+      "mean_val_crps": 0.7543,
+      "best_epochs": [
+        31,
+        29,
+        10
+      ]
+    },
+    "td2m": {
+      "mean_val_crps": 0.4748,
+      "best_epochs": [
+        9,
+        8,
+        7
+      ]
+    },
+    "u10": {
+      "mean_val_crps": 0.2795,
+      "best_epochs": [
+        34,
+        33,
+        35
+      ]
+    },
+    "v10": {
+      "mean_val_crps": 0.3594,
+      "best_epochs": [
+        35,
+        32,
+        34
+      ]
+    }
+  },
+  "wind10m_vrmse_ms": {
+    "rio": {
+      "NOAA GFS (Global Physics)": 1.628,
+      "DWD ICON (Global Physics)": 1.525,
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": 1.846,
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": 1.878,
+      "Global Same-Lead 4-Model ENS": 1.574,
+      "RioAtmos-14D (Ours)": 1.105
+    },
+    "sp": {
+      "NOAA GFS (Global Physics)": 1.499,
+      "DWD ICON (Global Physics)": 1.125,
+      "ECMWF IFS 0.25\u00b0 (Global Physics)": 1.354,
+      "ECMWF AIFS 0.25\u00b0 (Global AI)": 1.429,
+      "Global Same-Lead 4-Model ENS": 1.23,
+      "RioAtmos-14D (Ours)": 1.135
+    }
+  },
+  "wall_sec": 204.3
+}
