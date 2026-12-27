@@ -1,0 +1,264 @@
+{
+  "rio_stations": [
+    "SEROPEDICA-ECOLOGIA AGRICOLA",
+    "RIO DE JANEIRO-MARAMBAIA",
+    "RIO DE JANEIRO - VILA MILITAR",
+    "NITEROI",
+    "RIO DE JANEIRO - JACAREPAGUA",
+    "RIO DE JANEIRO - FORTE DE COPACABANA"
+  ],
+  "saopaulo_stations": [
+    "SAO PAULO - MIRANTE",
+    "BARUERI",
+    "SAO PAULO - INTERLAGOS"
+  ],
+  "rio_daily_point_gauges": {
+    "NOAA GFS (Global Physics)": {
+      "n_obs": 4400,
+      "mae": 4.975,
+      "crps": 4.975,
+      "bias": 0.431,
+      "bss_1": -0.0297,
+      "bss_5": 0.0804,
+      "bss_15": 0.0895,
+      "auc_15": 0.8283
+    },
+    "DWD ICON (Global Physics)": {
+      "n_obs": 3520,
+      "mae": 4.029,
+      "crps": 4.029,
+      "bias": -1.22,
+      "bss_1": 0.0971,
+      "bss_5": 0.1915,
+      "bss_15": 0.1986,
+      "auc_15": 0.7996
+    },
+    "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+      "n_obs": 4400,
+      "mae": 4.507,
+      "crps": 4.507,
+      "bias": -0.643,
+      "bss_1": 0.0678,
+      "bss_5": 0.1349,
+      "bss_15": 0.1246,
+      "auc_15": 0.7845
+    },
+    "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+      "n_obs": 4400,
+      "mae": 4.164,
+      "crps": 4.164,
+      "bias": -0.158,
+      "bss_1": -0.0028,
+      "bss_5": 0.2335,
+      "bss_15": 0.3282,
+      "auc_15": 0.8889
+    },
+    "Global Same-Lead 4-Model Ensemble": {
+      "n_obs": 4400,
+      "mae": 4.072,
+      "crps": 3.188,
+      "bias": -0.332,
+      "bss_1": 0.1026,
+      "bss_5": 0.2766,
+      "bss_15": 0.2536,
+      "auc_15": 0.8018
+    },
+    "Global Causal Lagged Ensemble": {
+      "n_obs": 4400,
+      "mae": 4.236,
+      "crps": 3.131,
+      "bias": -0.198,
+      "bss_1": 0.0873,
+      "bss_5": 0.3058,
+      "bss_15": 0.2409,
+      "auc_15": 0.8186
+    },
+    "RioRain-14D v4 (Frozen MERGE -> Point!)": {
+      "n_obs": 4400,
+      "mae": 3.811,
+      "crps": 2.872,
+      "bias": -2.388,
+      "bss_1": 0.3606,
+      "bss_5": 0.4029,
+      "bss_15": 0.2596,
+      "auc_15": 0.9169
+    },
+    "RioPointOroNet (No-Terrain Ablation)": {
+      "n_obs": 4400,
+      "mae": 3.727,
+      "crps": 2.796,
+      "bias": -2.365,
+      "bss_1": 0.3816,
+      "bss_5": 0.397,
+      "bss_15": 0.2658,
+      "auc_15": 0.9145
+    },
+    "RioPointOroNet (500m Local Prominence)": {
+      "n_obs": 4400,
+      "mae": 3.762,
+      "crps": 2.881,
+      "bias": -2.467,
+      "bss_1": 0.3797,
+      "bss_5": 0.3885,
+      "bss_15": 0.2383,
+      "auc_15": 0.9136
+    }
+  },
+  "saopaulo_daily_point_gauges_zeroshot": {
+    "NOAA GFS (Global Physics)": {
+      "n_obs": 1465,
+      "mae": 5.512,
+      "crps": 5.512,
+      "bias": -1.113,
+      "bss_1": 0.1909,
+      "bss_5": 0.0748,
+      "bss_15": 0.0067,
+      "auc_15": 0.7289
+    },
+    "DWD ICON (Global Physics)": {
+      "n_obs": 1172,
+      "mae": 4.906,
+      "crps": 4.906,
+      "bias": -1.686,
+      "bss_1": 0.3072,
+      "bss_5": 0.1274,
+      "bss_15": 0.1189,
+      "auc_15": 0.7566
+    },
+    "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+      "n_obs": 1465,
+      "mae": 6.077,
+      "crps": 6.077,
+      "bias": -0.342,
+      "bss_1": 0.0572,
+      "bss_5": 0.0286,
+      "bss_15": -0.0577,
+      "auc_15": 0.7414
+    },
+    "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+      "n_obs": 1465,
+      "mae": 4.664,
+      "crps": 4.664,
+      "bias": -0.76,
+      "bss_1": 0.1334,
+      "bss_5": 0.276,
+      "bss_15": 0.2916,
+      "auc_15": 0.8278
+    },
+    "Global Same-Lead 4-Model Ensemble": {
+      "n_obs": 1465,
+      "mae": 4.958,
+      "crps": 3.982,
+      "bias": -0.922,
+      "bss_1": 0.2323,
+      "bss_5": 0.2121,
+      "bss_15": 0.1718,
+      "auc_15": 0.7672
+    },
+    "RioRain-14D v4 (Frozen MERGE Zero-Shot!)": {
+      "n_obs": 1465,
+      "mae": 4.612,
+      "crps": 3.525,
+      "bias": -3.167,
+      "bss_1": 0.5105,
+      "bss_5": 0.3436,
+      "bss_15": 0.1868,
+      "auc_15": 0.8695
+    },
+    "RioPointOroNet (No-Terrain Zero-Shot)": {
+      "n_obs": 1465,
+      "mae": 4.548,
+      "crps": 3.416,
+      "bias": -2.606,
+      "bss_1": 0.4793,
+      "bss_5": 0.3283,
+      "bss_15": 0.2142,
+      "auc_15": 0.8656
+    },
+    "RioPointOroNet (500m Local Prominence ZS)": {
+      "n_obs": 1465,
+      "mae": 4.56,
+      "crps": 3.453,
+      "bias": -2.617,
+      "bss_1": 0.4794,
+      "bss_5": 0.329,
+      "bss_15": 0.2112,
+      "auc_15": 0.8668
+    }
+  },
+  "rio_hourly_nowcast_point_gauges": {
+    "Eulerian Persistence": {
+      "n_obs": 4202,
+      "crps": 1.3087,
+      "mae": 1.3087,
+      "bss_02": 0.038,
+      "bss_20": -0.1685,
+      "csi_05": 0.3769
+    },
+    "Optical-Flow Advection (PySTEPS-style)": {
+      "n_obs": 4202,
+      "crps": 1.2844,
+      "mae": 1.2844,
+      "bss_02": 0.0462,
+      "bss_20": -0.143,
+      "csi_05": 0.3922
+    },
+    "NOAA GFS (Global Physics)": {
+      "n_obs": 4202,
+      "crps": 1.2877,
+      "mae": 1.2877,
+      "bss_02": -0.0161,
+      "bss_20": -0.1164,
+      "csi_05": 0.3311
+    },
+    "DWD ICON (Global Physics)": {
+      "n_obs": 4202,
+      "crps": 1.1424,
+      "mae": 1.1424,
+      "bss_02": 0.2631,
+      "bss_20": 0.2416,
+      "csi_05": 0.4982
+    },
+    "ECMWF IFS 0.25\u00b0 (Global Physics)": {
+      "n_obs": 4202,
+      "crps": 1.1697,
+      "mae": 1.1697,
+      "bss_02": 0.0374,
+      "bss_20": 0.0752,
+      "csi_05": 0.4562
+    },
+    "ECMWF AIFS 0.25\u00b0 (Global AI)": {
+      "n_obs": 4202,
+      "crps": 1.1745,
+      "mae": 1.1745,
+      "bss_02": 0.1039,
+      "bss_20": 0.1286,
+      "csi_05": 0.5313
+    },
+    "RioNowcast-500 (Det Handover)": {
+      "n_obs": 4202,
+      "crps": 1.0775,
+      "mae": 1.0775,
+      "bss_02": 0.3471,
+      "bss_20": 0.2581,
+      "csi_05": 0.5339
+    },
+    "RioDiffNowcast-500 (16-Mem Diff)": {
+      "n_obs": 4202,
+      "crps": 0.8445,
+      "mae": 1.0878,
+      "bss_02": 0.3471,
+      "bss_20": 0.1881,
+      "csi_05": 0.5394
+    }
+  },
+  "val_meta_oro": {
+    "best_val_loss": 1.0253,
+    "best_epoch": 5
+  },
+  "val_meta_noterrain": {
+    "best_val_loss": 1.0302,
+    "best_epoch": 5
+  },
+  "wall_sec": 377.5
+}
