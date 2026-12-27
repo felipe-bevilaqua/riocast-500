@@ -71,7 +71,14 @@ Thermodynamically invariant multi-model Gaussian CRPS fusion verified on the ide
 
 ![RioAtmos-14D v6 Multi-Variable Verification](docs/figures/nature_fig6_multivar_14d.png)
 
-### 5. 16-Storm Conditional Residual Diffusion Nowcasting — `RioDiffNowcast-500` (`10 Train / 2 Val / 4 Sealed Test Storms`, `n = 960`)
+### 5. The Reanalysis Resolution Gap — Zero-Hindsight Forecasts Beat Hindsight ERA5 on Real Sensors
+Auditing finalized **ERA5 (`0.25°`)** and **ERA5-Land (`0.1°`)** reanalysis directly against our **119 physical Rio rain gauges** and **6 INMET stations** (`173` finalized sealed days, `Jul–Dec 2026`) exposes why global AI models trained purely on `0.25°` ERA5 fail on steep coastal megacities:
+- **Rain (All 119 Gauges):** Day-1 operational `RioPointOroNet` (**0 hindsight**) achieves **`CRPS = 2.68 mm/d` (`MAE = 3.58`)** vs. **Hindsight ERA5 `4.17 mm/d`** (**`-35.4%` CRPS / `-14.2%` MAE**, $p = 1.0 \times 10^{-16}$); on **High Peaks (`≥ 200 m`)**, **`3.95`** vs. Hindsight ERA5 **`5.49`** (**`-28.0%`**, $p = 7.7 \times 10^{-9}$).
+- **Microclimate (`6` INMET Stations):** Day-1 operational `RioAtmos-14D` (**0 hindsight**) beats **Hindsight ERA5** on **`Tmax` CRPS (`0.75` vs. `0.98 °C`, `-23.8%`; `-42.4%` vs. ERA5-Land `1.30 °C`)**, **`Tmin` (`0.60` vs. `1.16 °C`, `-47.9%`; `-25.8%` raw MAE)**, **`Td2m` (`0.35` vs. `0.80 °C`, `-56.5%`)**, and **10 m Vector Wind `vRMSE` (`0.937` vs. `1.680 m/s`, `-44.2%`)** — and still beats AIFS/IFS under a WeatherBench2-style cross-check against `ERA5-Land`!
+
+![The Reanalysis Resolution Gap](docs/figures/nature_fig7_era5_reanalysis_gap.png)
+
+### 6. 16-Storm Conditional Residual Diffusion Nowcasting — `RioDiffNowcast-500` (`10 Train / 2 Val / 4 Sealed Test Storms`, `n = 960`)
 
 | Model | **CRPS (1 km) ↓** | **CRPS (0.1°) ↓** | MAE ↓ | FSS 5 km (≥0.5) ↑ | Extreme FSS ≥ 5 ↑ | **BSS ≥ 0.2 ↑** | **BSS ≥ 2.0 ↑** | **SSR** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |

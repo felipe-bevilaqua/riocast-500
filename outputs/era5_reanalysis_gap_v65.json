@@ -1,0 +1,931 @@
+{
+  "audit_dates": "2026-07-01..2026-12-20",
+  "rain_reanalysis_gap": {
+    "all_119": {
+      "obs_mean_mm": 4.4,
+      "scores": {
+        "ERA5 Reanalysis 0.25\u00b0 (WITH Hindsight!)": {
+          "n_obs": 14443,
+          "mae": 4.167,
+          "crps": 4.167,
+          "bias": 0.563,
+          "bss_1": 0.0815,
+          "bss_5": 0.1975,
+          "bss_15": 0.1463,
+          "auc_15": 0.8466
+        },
+        "ERA5-Land Reanalysis 0.1\u00b0 (WITH Hindsight!)": {
+          "n_obs": NaN,
+          "mae": NaN,
+          "crps": NaN,
+          "bias": NaN,
+          "bss_1": NaN,
+          "bss_5": NaN,
+          "bss_15": NaN,
+          "auc_15": NaN
+        },
+        "ECMWF IFS 0.25\u00b0 (Day-1 Forecast)": {
+          "n_obs": 14443,
+          "mae": 4.074,
+          "crps": 4.074,
+          "bias": -0.483,
+          "bss_1": 0.0967,
+          "bss_5": 0.2009,
+          "bss_15": 0.1557,
+          "auc_15": 0.8201
+        },
+        "ECMWF AIFS 0.25\u00b0 (Day-1 Forecast)": {
+          "n_obs": 14443,
+          "mae": 4.069,
+          "crps": 4.069,
+          "bias": 0.298,
+          "bss_1": -0.0913,
+          "bss_5": 0.2079,
+          "bss_15": 0.2816,
+          "auc_15": 0.89
+        },
+        "Global 4-Model ENS (Day-1 Forecast)": {
+          "n_obs": 14443,
+          "mae": 3.875,
+          "crps": 3.052,
+          "bias": -0.123,
+          "bss_1": 0.0973,
+          "bss_5": 0.2301,
+          "bss_15": 0.193,
+          "auc_15": 0.8078
+        },
+        "RioPointOroNet 500m (Day-1 Forecast, 0 Hindsight!)": {
+          "n_obs": 14443,
+          "mae": 3.576,
+          "crps": 2.677,
+          "bias": -1.031,
+          "bss_1": 0.4069,
+          "bss_5": 0.3875,
+          "bss_15": 0.2542,
+          "auc_15": 0.9075
+        },
+        "RioPointOroNet 500m (Days 1-7 Pooled, 0 Hindsight!)": {
+          "n_obs": 72215,
+          "mae": 3.859,
+          "crps": 2.824,
+          "bias": -0.95,
+          "bss_1": 0.3441,
+          "bss_5": 0.3292,
+          "bss_15": 0.2235,
+          "auc_15": 0.8793
+        }
+      },
+      "day1_vs_era5": {
+        "n_days": 173,
+        "mean_diff": -1.5089,
+        "ci95_lo": -2.078,
+        "ci95_hi": -0.9775,
+        "rel_pct": -35.44,
+        "p_value": 1.016693215006731e-16
+      },
+      "day1_vs_era5_land": {
+        "n_days": 0,
+        "mean_diff": NaN,
+        "ci95_lo": NaN,
+        "ci95_hi": NaN,
+        "rel_pct": NaN,
+        "p_value": 1.0
+      }
+    },
+    "lowland_lt80m": {
+      "obs_mean_mm": 4.13,
+      "scores": {
+        "ERA5 Reanalysis 0.25\u00b0 (WITH Hindsight!)": {
+          "n_obs": 11692,
+          "mae": 4.0,
+          "crps": 4.0,
+          "bias": 0.738,
+          "bss_1": 0.0754,
+          "bss_5": 0.1848,
+          "bss_15": 0.1166,
+          "auc_15": 0.8423
+        },
+        "ERA5-Land Reanalysis 0.1\u00b0 (WITH Hindsight!)": {
+          "n_obs": NaN,
+          "mae": NaN,
+          "crps": NaN,
+          "bias": NaN,
+          "bss_1": NaN,
+          "bss_5": NaN,
+          "bss_15": NaN,
+          "auc_15": NaN
+        },
+        "ECMWF IFS 0.25\u00b0 (Day-1 Forecast)": {
+          "n_obs": 11692,
+          "mae": 3.954,
+          "crps": 3.954,
+          "bias": -0.18,
+          "bss_1": 0.0683,
+          "bss_5": 0.1686,
+          "bss_15": 0.1323,
+          "auc_15": 0.8242
+        },
+        "ECMWF AIFS 0.25\u00b0 (Day-1 Forecast)": {
+          "n_obs": 11692,
+          "mae": 3.931,
+          "crps": 3.931,
+          "bias": 0.611,
+          "bss_1": -0.1327,
+          "bss_5": 0.1792,
+          "bss_15": 0.2597,
+          "auc_15": 0.8918
+        },
+        "Global 4-Model ENS (Day-1 Forecast)": {
+          "n_obs": 11692,
+          "mae": 3.728,
+          "crps": 2.906,
+          "bias": 0.167,
+          "bss_1": 0.0723,
+          "bss_5": 0.2063,
+          "bss_15": 0.1799,
+          "auc_15": 0.8133
+        },
+        "RioPointOroNet 500m (Day-1 Forecast, 0 Hindsight!)": {
+          "n_obs": 11692,
+          "mae": 3.414,
+          "crps": 2.549,
+          "bias": -0.877,
+          "bss_1": 0.4009,
+          "bss_5": 0.3763,
+          "bss_15": 0.2403,
+          "auc_15": 0.9024
+        },
+        "RioPointOroNet 500m (Days 1-7 Pooled, 0 Hindsight!)": {
+          "n_obs": 58460,
+          "mae": 3.669,
+          "crps": 2.673,
+          "bias": -0.793,
+          "bss_1": 0.3389,
+          "bss_5": 0.3219,
+          "bss_15": 0.2133,
+          "auc_15": 0.8747
+        }
+      },
+      "day1_vs_era5": {
+        "n_days": 173,
+        "mean_diff": -1.4628,
+        "ci95_lo": -2.0316,
+        "ci95_hi": -0.9347,
+        "rel_pct": -35.73,
+        "p_value": 1.1697756915890536e-16
+      },
+      "day1_vs_era5_land": {
+        "n_days": 0,
+        "mean_diff": NaN,
+        "ci95_lo": NaN,
+        "ci95_hi": NaN,
+        "rel_pct": NaN,
+        "p_value": 1.0
+      }
+    },
+    "mountain_ge100m": {
+      "obs_mean_mm": 5.74,
+      "scores": {
+        "ERA5 Reanalysis 0.25\u00b0 (WITH Hindsight!)": {
+          "n_obs": 2059,
+          "mae": 5.043,
+          "crps": 5.043,
+          "bias": -0.336,
+          "bss_1": 0.1233,
+          "bss_5": 0.2323,
+          "bss_15": 0.2481,
+          "auc_15": 0.8638
+        },
+        "ERA5-Land Reanalysis 0.1\u00b0 (WITH Hindsight!)": {
+          "n_obs": NaN,
+          "mae": NaN,
+          "crps": NaN,
+          "bias": NaN,
+          "bss_1": NaN,
+          "bss_5": NaN,
+          "bss_15": NaN,
+          "auc_15": NaN
+        },
+        "ECMWF IFS 0.25\u00b0 (Day-1 Forecast)": {
+          "n_obs": 2059,
+          "mae": 4.792,
+          "crps": 4.792,
+          "bias": -1.967,
+          "bss_1": 0.2104,
+          "bss_5": 0.3131,
+          "bss_15": 0.21,
+          "auc_15": 0.8093
+        },
+        "ECMWF AIFS 0.25\u00b0 (Day-1 Forecast)": {
+          "n_obs": 2059,
+          "mae": 4.873,
+          "crps": 4.873,
+          "bias": -1.221,
+          "bss_1": 0.09,
+          "bss_5": 0.2998,
+          "bss_15": 0.339,
+          "auc_15": 0.8842
+        },
+        "Global 4-Model ENS (Day-1 Forecast)": {
+          "n_obs": 2059,
+          "mae": 4.726,
+          "crps": 3.896,
+          "bias": -1.556,
+          "bss_1": 0.193,
+          "bss_5": 0.287,
+          "bss_15": 0.2125,
+          "auc_15": 0.7854
+        },
+        "RioPointOroNet 500m (Day-1 Forecast, 0 Hindsight!)": {
+          "n_obs": 2059,
+          "mae": 4.433,
+          "crps": 3.314,
+          "bias": -1.732,
+          "bss_1": 0.418,
+          "bss_5": 0.4257,
+          "bss_15": 0.3028,
+          "auc_15": 0.9239
+        },
+        "RioPointOroNet 500m (Days 1-7 Pooled, 0 Hindsight!)": {
+          "n_obs": 10295,
+          "mae": 4.835,
+          "crps": 3.569,
+          "bias": -1.664,
+          "bss_1": 0.3576,
+          "bss_5": 0.3549,
+          "bss_15": 0.2597,
+          "auc_15": 0.895
+        }
+      },
+      "day1_vs_era5": {
+        "n_days": 173,
+        "mean_diff": -1.7755,
+        "ci95_lo": -2.4372,
+        "ci95_hi": -1.1998,
+        "rel_pct": -34.61,
+        "p_value": 2.3023345507326018e-15
+      },
+      "day1_vs_era5_land": {
+        "n_days": 0,
+        "mean_diff": NaN,
+        "ci95_lo": NaN,
+        "ci95_hi": NaN,
+        "rel_pct": NaN,
+        "p_value": 1.0
+      }
+    },
+    "peaks_ge200m": {
+      "obs_mean_mm": 7.66,
+      "scores": {
+        "ERA5 Reanalysis 0.25\u00b0 (WITH Hindsight!)": {
+          "n_obs": 682,
+          "mae": 5.485,
+          "crps": 5.485,
+          "bias": -2.368,
+          "bss_1": 0.2742,
+          "bss_5": 0.4074,
+          "bss_15": 0.3706,
+          "auc_15": 0.873
+        },
+        "ERA5-Land Reanalysis 0.1\u00b0 (WITH Hindsight!)": {
+          "n_obs": NaN,
+          "mae": NaN,
+          "crps": NaN,
+          "bias": NaN,
+          "bss_1": NaN,
+          "bss_5": NaN,
+          "bss_15": NaN,
+          "auc_15": NaN
+        },
+        "ECMWF IFS 0.25\u00b0 (Day-1 Forecast)": {
+          "n_obs": 682,
+          "mae": 5.471,
+          "crps": 5.471,
+          "bias": -3.745,
+          "bss_1": 0.3258,
+          "bss_5": 0.4365,
+          "bss_15": 0.2824,
+          "auc_15": 0.8251
+        },
+        "ECMWF AIFS 0.25\u00b0 (Day-1 Forecast)": {
+          "n_obs": 682,
+          "mae": 5.695,
+          "crps": 5.695,
+          "bias": -3.088,
+          "bss_1": 0.2609,
+          "bss_5": 0.4636,
+          "bss_15": 0.4062,
+          "auc_15": 0.9027
+        },
+        "Global 4-Model ENS (Day-1 Forecast)": {
+          "n_obs": 682,
+          "mae": 5.51,
+          "crps": 4.647,
+          "bias": -3.395,
+          "bss_1": 0.2923,
+          "bss_5": 0.4497,
+          "bss_15": 0.2993,
+          "auc_15": 0.7976
+        },
+        "RioPointOroNet 500m (Day-1 Forecast, 0 Hindsight!)": {
+          "n_obs": 682,
+          "mae": 5.213,
+          "crps": 3.947,
+          "bias": -2.76,
+          "bss_1": 0.4454,
+          "bss_5": 0.4918,
+          "bss_15": 0.3305,
+          "auc_15": 0.9298
+        },
+        "RioPointOroNet 500m (Days 1-7 Pooled, 0 Hindsight!)": {
+          "n_obs": 3410,
+          "mae": 5.738,
+          "crps": 4.382,
+          "bias": -2.712,
+          "bss_1": 0.3929,
+          "bss_5": 0.4188,
+          "bss_15": 0.2746,
+          "auc_15": 0.8923
+        }
+      },
+      "day1_vs_era5": {
+        "n_days": 173,
+        "mean_diff": -1.517,
+        "ci95_lo": -2.099,
+        "ci95_hi": -0.9635,
+        "rel_pct": -27.99,
+        "p_value": 7.72014342542816e-09
+      },
+      "day1_vs_era5_land": {
+        "n_days": 0,
+        "mean_diff": NaN,
+        "ci95_lo": NaN,
+        "ci95_hi": NaN,
+        "rel_pct": NaN,
+        "p_value": 1.0
+      }
+    }
+  },
+  "atmos_reanalysis_gap": {
+    "tmax": {
+      "scores": {
+        "ERA5 Reanalysis 0.25\u00b0 (WITH Hindsight!)": {
+          "n_obs": 807,
+          "mae": 0.985,
+          "rmse": 1.366,
+          "crps": 0.985,
+          "bias": -0.273,
+          "ssr": null
+        },
+        "ERA5-Land Reanalysis 0.1\u00b0 (WITH Hindsight!)": {
+          "n_obs": 807,
+          "mae": 1.297,
+          "rmse": 1.636,
+          "crps": 1.297,
+          "bias": -0.449,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Day-1 Forecast)": {
+          "n_obs": 807,
+          "mae": 1.66,
+          "rmse": 2.159,
+          "crps": 1.66,
+          "bias": -1.103,
+          "ssr": null
+        },
+        "ECMWF AIFS 0.25\u00b0 (Day-1 Forecast)": {
+          "n_obs": 807,
+          "mae": 2.013,
+          "rmse": 2.533,
+          "crps": 2.013,
+          "bias": -1.83,
+          "ssr": null
+        },
+        "Global 4-Model ENS (Day-1 Forecast)": {
+          "n_obs": 807,
+          "mae": 1.254,
+          "rmse": 1.596,
+          "crps": 0.968,
+          "bias": -0.673,
+          "ssr": 0.881
+        },
+        "RioAtmos-14D (Day-1 Forecast, 0 Hindsight!)": {
+          "n_obs": 807,
+          "mae": 1.041,
+          "rmse": 1.412,
+          "crps": 0.748,
+          "bias": -0.15,
+          "ssr": 0.956
+        },
+        "RioAtmos-14D (Days 1-7 Pooled, 0 Hindsight!)": {
+          "n_obs": 4035,
+          "mae": 1.449,
+          "rmse": 1.99,
+          "crps": 1.046,
+          "bias": -0.113,
+          "ssr": 0.827
+        }
+      },
+      "day1_vs_era5": {
+        "mean_diff": -0.2316,
+        "ci95_lo": -0.3142,
+        "ci95_hi": -0.1209,
+        "p_value": 2.1217926314080346e-09,
+        "rel_pct": -23.77,
+        "n_days": 153
+      },
+      "day1_vs_era5_land": {
+        "mean_diff": -0.5476,
+        "ci95_lo": -0.6658,
+        "ci95_hi": -0.4121,
+        "p_value": 2.2748181278181426e-19,
+        "rel_pct": -42.44,
+        "n_days": 153
+      }
+    },
+    "tmin": {
+      "scores": {
+        "ERA5 Reanalysis 0.25\u00b0 (WITH Hindsight!)": {
+          "n_obs": 807,
+          "mae": 1.164,
+          "rmse": 1.452,
+          "crps": 1.164,
+          "bias": 0.713,
+          "ssr": null
+        },
+        "ERA5-Land Reanalysis 0.1\u00b0 (WITH Hindsight!)": {
+          "n_obs": 807,
+          "mae": 1.127,
+          "rmse": 1.463,
+          "crps": 1.127,
+          "bias": 0.198,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Day-1 Forecast)": {
+          "n_obs": 807,
+          "mae": 1.08,
+          "rmse": 1.386,
+          "crps": 1.08,
+          "bias": 0.239,
+          "ssr": null
+        },
+        "ECMWF AIFS 0.25\u00b0 (Day-1 Forecast)": {
+          "n_obs": 807,
+          "mae": 1.076,
+          "rmse": 1.436,
+          "crps": 1.076,
+          "bias": 0.484,
+          "ssr": null
+        },
+        "Global 4-Model ENS (Day-1 Forecast)": {
+          "n_obs": 807,
+          "mae": 0.984,
+          "rmse": 1.284,
+          "crps": 0.784,
+          "bias": 0.147,
+          "ssr": 0.534
+        },
+        "RioAtmos-14D (Day-1 Forecast, 0 Hindsight!)": {
+          "n_obs": 807,
+          "mae": 0.864,
+          "rmse": 1.124,
+          "crps": 0.603,
+          "bias": 0.173,
+          "ssr": 0.988
+        },
+        "RioAtmos-14D (Days 1-7 Pooled, 0 Hindsight!)": {
+          "n_obs": 4035,
+          "mae": 0.974,
+          "rmse": 1.27,
+          "crps": 0.686,
+          "bias": 0.167,
+          "ssr": 0.966
+        }
+      },
+      "day1_vs_era5": {
+        "mean_diff": -0.5543,
+        "ci95_lo": -0.6206,
+        "ci95_hi": -0.4829,
+        "p_value": 1.071200729004905e-24,
+        "rel_pct": -47.91,
+        "n_days": 153
+      },
+      "day1_vs_era5_land": {
+        "mean_diff": -0.5181,
+        "ci95_lo": -0.5952,
+        "ci95_hi": -0.4552,
+        "p_value": 2.6439685867915194e-26,
+        "rel_pct": -46.23,
+        "n_days": 153
+      }
+    },
+    "td2m": {
+      "scores": {
+        "ERA5 Reanalysis 0.25\u00b0 (WITH Hindsight!)": {
+          "n_obs": 753,
+          "mae": 0.803,
+          "rmse": 0.994,
+          "crps": 0.803,
+          "bias": 0.602,
+          "ssr": null
+        },
+        "ERA5-Land Reanalysis 0.1\u00b0 (WITH Hindsight!)": {
+          "n_obs": 753,
+          "mae": 0.66,
+          "rmse": 0.822,
+          "crps": 0.66,
+          "bias": 0.146,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Day-1 Forecast)": {
+          "n_obs": 753,
+          "mae": 0.601,
+          "rmse": 0.762,
+          "crps": 0.601,
+          "bias": 0.175,
+          "ssr": null
+        },
+        "ECMWF AIFS 0.25\u00b0 (Day-1 Forecast)": {
+          "n_obs": 753,
+          "mae": 0.559,
+          "rmse": 0.707,
+          "crps": 0.559,
+          "bias": -0.013,
+          "ssr": null
+        },
+        "Global 4-Model ENS (Day-1 Forecast)": {
+          "n_obs": 753,
+          "mae": 0.545,
+          "rmse": 0.686,
+          "crps": 0.423,
+          "bias": -0.072,
+          "ssr": 1.023
+        },
+        "RioAtmos-14D (Day-1 Forecast, 0 Hindsight!)": {
+          "n_obs": 753,
+          "mae": 0.487,
+          "rmse": 0.624,
+          "crps": 0.354,
+          "bias": -0.127,
+          "ssr": 1.205
+        },
+        "RioAtmos-14D (Days 1-7 Pooled, 0 Hindsight!)": {
+          "n_obs": 3765,
+          "mae": 0.681,
+          "rmse": 0.901,
+          "crps": 0.492,
+          "bias": -0.145,
+          "ssr": 0.912
+        }
+      },
+      "day1_vs_era5": {
+        "mean_diff": -0.4526,
+        "ci95_lo": -0.4906,
+        "ci95_hi": -0.4186,
+        "p_value": 9.18184912247345e-27,
+        "rel_pct": -56.45,
+        "n_days": 153
+      },
+      "day1_vs_era5_land": {
+        "mean_diff": -0.3086,
+        "ci95_lo": -0.3548,
+        "ci95_hi": -0.2719,
+        "p_value": 6.42942592667586e-25,
+        "rel_pct": -46.91,
+        "n_days": 153
+      }
+    },
+    "u10": {
+      "scores": {
+        "ERA5 Reanalysis 0.25\u00b0 (WITH Hindsight!)": {
+          "n_obs": 741,
+          "mae": 0.954,
+          "rmse": 1.283,
+          "crps": 0.954,
+          "bias": -0.509,
+          "ssr": null
+        },
+        "ERA5-Land Reanalysis 0.1\u00b0 (WITH Hindsight!)": {
+          "n_obs": 0,
+          "mae": NaN,
+          "rmse": NaN,
+          "crps": NaN,
+          "bias": NaN,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Day-1 Forecast)": {
+          "n_obs": 741,
+          "mae": 0.897,
+          "rmse": 1.241,
+          "crps": 0.897,
+          "bias": -0.474,
+          "ssr": null
+        },
+        "ECMWF AIFS 0.25\u00b0 (Day-1 Forecast)": {
+          "n_obs": 741,
+          "mae": 1.065,
+          "rmse": 1.38,
+          "crps": 1.065,
+          "bias": -0.52,
+          "ssr": null
+        },
+        "Global 4-Model ENS (Day-1 Forecast)": {
+          "n_obs": 741,
+          "mae": 0.787,
+          "rmse": 1.053,
+          "crps": 0.646,
+          "bias": -0.412,
+          "ssr": 0.472
+        },
+        "RioAtmos-14D (Day-1 Forecast, 0 Hindsight!)": {
+          "n_obs": 741,
+          "mae": 0.419,
+          "rmse": 0.598,
+          "crps": 0.304,
+          "bias": -0.077,
+          "ssr": 0.963
+        },
+        "RioAtmos-14D (Days 1-7 Pooled, 0 Hindsight!)": {
+          "n_obs": 3705,
+          "mae": 0.496,
+          "rmse": 0.756,
+          "crps": 0.357,
+          "bias": -0.041,
+          "ssr": 0.868
+        }
+      },
+      "day1_vs_era5": {
+        "mean_diff": -0.6521,
+        "ci95_lo": -0.7385,
+        "ci95_hi": -0.5614,
+        "p_value": 1.3599932949769316e-26,
+        "rel_pct": -68.45,
+        "n_days": 153
+      },
+      "day1_vs_era5_land": {
+        "mean_diff": NaN,
+        "ci95_lo": NaN,
+        "ci95_hi": NaN,
+        "p_value": 1.0,
+        "rel_pct": NaN,
+        "n_days": 0
+      }
+    },
+    "v10": {
+      "scores": {
+        "ERA5 Reanalysis 0.25\u00b0 (WITH Hindsight!)": {
+          "n_obs": 741,
+          "mae": 0.812,
+          "rmse": 1.084,
+          "crps": 0.812,
+          "bias": -0.047,
+          "ssr": null
+        },
+        "ERA5-Land Reanalysis 0.1\u00b0 (WITH Hindsight!)": {
+          "n_obs": 0,
+          "mae": NaN,
+          "rmse": NaN,
+          "crps": NaN,
+          "bias": NaN,
+          "ssr": null
+        },
+        "ECMWF IFS 0.25\u00b0 (Day-1 Forecast)": {
+          "n_obs": 741,
+          "mae": 0.821,
+          "rmse": 1.105,
+          "crps": 0.821,
+          "bias": 0.157,
+          "ssr": null
+        },
+        "ECMWF AIFS 0.25\u00b0 (Day-1 Forecast)": {
+          "n_obs": 741,
+          "mae": 0.874,
+          "rmse": 1.144,
+          "crps": 0.874,
+          "bias": 0.034,
+          "ssr": null
+        },
+        "Global 4-Model ENS (Day-1 Forecast)": {
+          "n_obs": 741,
+          "mae": 0.755,
+          "rmse": 1.024,
+          "crps": 0.645,
+          "bias": 0.07,
+          "ssr": 0.319
+        },
+        "RioAtmos-14D (Day-1 Forecast, 0 Hindsight!)": {
+          "n_obs": 741,
+          "mae": 0.486,
+          "rmse": 0.721,
+          "crps": 0.362,
+          "bias": 0.016,
+          "ssr": 0.842
+        },
+        "RioAtmos-14D (Days 1-7 Pooled, 0 Hindsight!)": {
+          "n_obs": 3705,
+          "mae": 0.544,
+          "rmse": 0.806,
+          "crps": 0.407,
+          "bias": -0.011,
+          "ssr": 0.796
+        }
+      },
+      "day1_vs_era5": {
+        "mean_diff": -0.4583,
+        "ci95_lo": -0.5278,
+        "ci95_hi": -0.3951,
+        "p_value": 2.6439685867915194e-26,
+        "rel_pct": -55.8,
+        "n_days": 153
+      },
+      "day1_vs_era5_land": {
+        "mean_diff": NaN,
+        "ci95_lo": NaN,
+        "ci95_hi": NaN,
+        "p_value": 1.0,
+        "rel_pct": NaN,
+        "n_days": 0
+      }
+    }
+  },
+  "wind10m_vrmse_vs_era5": {
+    "ERA5 Reanalysis 0.25\u00b0 (WITH Hindsight!)": 1.68,
+    "ERA5-Land Reanalysis 0.1\u00b0 (WITH Hindsight!)": NaN,
+    "ECMWF IFS 0.25\u00b0 (Day-1 Forecast)": 1.662,
+    "ECMWF AIFS 0.25\u00b0 (Day-1 Forecast)": 1.792,
+    "RioAtmos-14D (Day-1 Forecast, 0 Hindsight!)": 0.937
+  },
+  "weatherbench2_era5land_crosscheck": {
+    "tmax": {
+      "ECMWF IFS 0.25\u00b0": {
+        "n_obs": 4035,
+        "mae": 1.776,
+        "rmse": 2.351,
+        "crps": 1.776,
+        "bias": -0.678,
+        "ssr": null
+      },
+      "ECMWF AIFS 0.25\u00b0": {
+        "n_obs": 4035,
+        "mae": 1.678,
+        "rmse": 2.258,
+        "crps": 1.678,
+        "bias": -1.233,
+        "ssr": null
+      },
+      "Global 4-Model ENS": {
+        "n_obs": 4035,
+        "mae": 1.371,
+        "rmse": 1.864,
+        "crps": 1.113,
+        "bias": -0.181,
+        "ssr": 0.904
+      },
+      "RioAtmos-14D (Ours)": {
+        "n_obs": 4035,
+        "mae": 1.439,
+        "rmse": 1.916,
+        "crps": 1.027,
+        "bias": 0.336,
+        "ssr": 0.858
+      }
+    },
+    "tmin": {
+      "ECMWF IFS 0.25\u00b0": {
+        "n_obs": 4035,
+        "mae": 0.862,
+        "rmse": 1.167,
+        "crps": 0.862,
+        "bias": 0.159,
+        "ssr": null
+      },
+      "ECMWF AIFS 0.25\u00b0": {
+        "n_obs": 4035,
+        "mae": 0.785,
+        "rmse": 1.101,
+        "crps": 0.785,
+        "bias": 0.424,
+        "ssr": null
+      },
+      "Global 4-Model ENS": {
+        "n_obs": 4035,
+        "mae": 0.736,
+        "rmse": 0.983,
+        "crps": 0.583,
+        "bias": 0.077,
+        "ssr": 0.774
+      },
+      "RioAtmos-14D (Ours)": {
+        "n_obs": 4035,
+        "mae": 0.858,
+        "rmse": 1.072,
+        "crps": 0.602,
+        "bias": -0.031,
+        "ssr": 1.144
+      }
+    },
+    "td2m": {
+      "ECMWF IFS 0.25\u00b0": {
+        "n_obs": 3765,
+        "mae": 0.743,
+        "rmse": 1.011,
+        "crps": 0.743,
+        "bias": 0.098,
+        "ssr": null
+      },
+      "ECMWF AIFS 0.25\u00b0": {
+        "n_obs": 3765,
+        "mae": 0.666,
+        "rmse": 0.881,
+        "crps": 0.666,
+        "bias": -0.069,
+        "ssr": null
+      },
+      "Global 4-Model ENS": {
+        "n_obs": 3765,
+        "mae": 0.699,
+        "rmse": 0.929,
+        "crps": 0.534,
+        "bias": -0.153,
+        "ssr": 0.857
+      },
+      "RioAtmos-14D (Ours)": {
+        "n_obs": 3765,
+        "mae": 0.766,
+        "rmse": 0.983,
+        "crps": 0.544,
+        "bias": -0.291,
+        "ssr": 0.836
+      }
+    },
+    "u10": {
+      "ECMWF IFS 0.25\u00b0": {
+        "n_obs": 0,
+        "mae": NaN,
+        "rmse": NaN,
+        "crps": NaN,
+        "bias": NaN,
+        "ssr": null
+      },
+      "ECMWF AIFS 0.25\u00b0": {
+        "n_obs": 0,
+        "mae": NaN,
+        "rmse": NaN,
+        "crps": NaN,
+        "bias": NaN,
+        "ssr": null
+      },
+      "Global 4-Model ENS": {
+        "n_obs": 0,
+        "mae": NaN,
+        "rmse": NaN,
+        "crps": NaN,
+        "bias": NaN,
+        "ssr": null
+      },
+      "RioAtmos-14D (Ours)": {
+        "n_obs": 0,
+        "mae": NaN,
+        "rmse": NaN,
+        "crps": NaN,
+        "bias": NaN,
+        "ssr": null
+      }
+    },
+    "v10": {
+      "ECMWF IFS 0.25\u00b0": {
+        "n_obs": 0,
+        "mae": NaN,
+        "rmse": NaN,
+        "crps": NaN,
+        "bias": NaN,
+        "ssr": null
+      },
+      "ECMWF AIFS 0.25\u00b0": {
+        "n_obs": 0,
+        "mae": NaN,
+        "rmse": NaN,
+        "crps": NaN,
+        "bias": NaN,
+        "ssr": null
+      },
+      "Global 4-Model ENS": {
+        "n_obs": 0,
+        "mae": NaN,
+        "rmse": NaN,
+        "crps": NaN,
+        "bias": NaN,
+        "ssr": null
+      },
+      "RioAtmos-14D (Ours)": {
+        "n_obs": 0,
+        "mae": NaN,
+        "rmse": NaN,
+        "crps": NaN,
+        "bias": NaN,
+        "ssr": null
+      }
+    }
+  },
+  "wall_sec": 193.1
+}
