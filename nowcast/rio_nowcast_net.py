@@ -333,44 +333,51 @@ def build_nowcast_dataset(
     ], axis=0).astype(np.float32)  # (8, H, W)
 
     # Pre-interpolate NWP hourly precip & consensus wind/Td for every storm hour
-    X_list, src_list, y_list, lead_list, sid_list = [], [], [], [], []
+    X_list, src_list, y_list, lead_list, sid_list, t0_list = [], [], [], [], [], []
     # Also store pure baselines per sample for exact apples-to-apples scoring
     base_pers, base_adv, base_ifs, base_aifs, base_gfs, base_icon = [], [], [], [], [], []
 
-    print(f"[Nowcast-500] Building optical-flow + orographic dataset across {S} independent storms ({H}x{W})...")
+    has_d1 = all(f"{m}__precip_d1" in lagged for m in NWP_MODELS)
+    print(
+        f"[Nowcast-500] Building optical-flow + orographic dataset across {S} independent storms ({H}x{W}) "
+        f"[strict causal d0/d1={'ON' if has_d1 else 'FALLBACK-d0'}]..."
+    )
     for s in range(S):
         s_times = [str(t) for t in storms["times"][s]]
         s_rain_full = storms["rain_mm"][s]
         s_valid = storms["valid"][s]
 
-        # Precompute aligned NWP fields for all 48h of storm s
-        nwp_p = {m: np.zeros((T_h, H, W), dtype=np.float32) for m in NWP_MODELS}
-        u_cons = np.zeros((T_h, H, W), dtype=np.float32)
-        v_cons = np.zeros((T_h, H, W), dtype=np.float32)
-        td_cons = np.zeros((T_h, H, W), dtype=np.float32)
+        # Precompute aligned NWP fields for BOTH d0 (same-day 00Z run) and d1 (previous-day 00Z run)
+        # so every (t0, t_tgt) pair uses a forecast run initialized >= 4 hours BEFORE issue time t0!
+        nwp_p = {ld_k: {m: np.zeros((T_h, H, W), dtype=np.float32) for m in NWP_MODELS} for ld_k in (0, 1)}
+        u_cons = {ld_k: np.zeros((T_h, H, W), dtype=np.float32) for ld_k in (0, 1)}
+        v_cons = {ld_k: np.zeros((T_h, H, W), dtype=np.float32) for ld_k in (0, 1)}
+        td_cons = {ld_k: np.zeros((T_h, H, W), dtype=np.float32) for ld_k in (0, 1)}
 
-        for h in range(T_h):
-            hi = h_map.get(s_times[h])
-            if hi is None:
-                continue
-            us, vs, tds = [], [], []
-            for m in NWP_MODELS:
-                p_raw = lagged[f"{m}__precip_d0"][hi]
-                if np.isfinite(p_raw).any():
-                    nwp_p[m][h] = np.maximum(0.0, interpolate_2d_synoptic(p_raw, syn_lats, syn_lons)[sl])
-                u_r = lagged[f"{m}__u10_d0"][hi]
-                v_r = lagged[f"{m}__v10_d0"][hi]
-                td_r = lagged[f"{m}__td2m_d0"][hi]
-                if np.isfinite(u_r).any():
-                    us.append(interpolate_2d_synoptic(u_r, syn_lats, syn_lons)[sl])
-                    vs.append(interpolate_2d_synoptic(v_r, syn_lats, syn_lons)[sl])
-                if np.isfinite(td_r).any():
-                    tds.append(interpolate_2d_synoptic(td_r, syn_lats, syn_lons)[sl])
-            if us:
-                u_cons[h] = np.mean(us, axis=0)
-                v_cons[h] = np.mean(vs, axis=0)
-            if tds:
-                td_cons[h] = np.mean(tds, axis=0)
+        for ld_k in (0, 1):
+            src_ld = ld_k if (ld_k == 0 or has_d1) else 0
+            for h in range(T_h):
+                hi = h_map.get(s_times[h])
+                if hi is None:
+                    continue
+                us, vs, tds = [], [], []
+                for m in NWP_MODELS:
+                    p_raw = lagged[f"{m}__precip_d{src_ld}"][hi]
+                    if np.isfinite(p_raw).any():
+                        nwp_p[ld_k][m][h] = np.maximum(0.0, interpolate_2d_synoptic(p_raw, syn_lats, syn_lons)[sl])
+                    u_r = lagged[f"{m}__u10_d{src_ld}"][hi]
+                    v_r = lagged[f"{m}__v10_d{src_ld}"][hi]
+                    td_r = lagged[f"{m}__td2m_d{src_ld}"][hi]
+                    if np.isfinite(u_r).any():
+                        us.append(interpolate_2d_synoptic(u_r, syn_lats, syn_lons)[sl])
+                        vs.append(interpolate_2d_synoptic(v_r, syn_lats, syn_lons)[sl])
+                    if np.isfinite(td_r).any():
+                        tds.append(interpolate_2d_synoptic(td_r, syn_lats, syn_lons)[sl])
+                if us:
+                    u_cons[ld_k][h] = np.mean(us, axis=0)
+                    v_cons[ld_k][h] = np.mean(vs, axis=0)
+                if tds:
+                    td_cons[ld_k][h] = np.mean(tds, axis=0)
 
         # Slide issue time t0 from h=2 to h=T_h-7 (so t0-2, t0-1, t0 and targets t0+1..t0+6 all exist!)
         for t0 in range(2, T_h - 6):
@@ -380,9 +387,18 @@ def build_nowcast_dataset(
             r_m1 = s_rain_full[t0 - 1]
             r_0 = s_rain_full[t0]
 
-            # Estimate optical flow at native 500m resolution!
-            u_syn_full = interpolate_2d_synoptic(lagged["ecmwf_ifs025__u10_d0"][h_map[s_times[t0]]], syn_lats, syn_lons) if s_times[t0] in h_map else np.zeros((ny, nx), dtype=np.float32)
-            v_syn_full = interpolate_2d_synoptic(lagged["ecmwf_ifs025__v10_d0"][h_map[s_times[t0]]], syn_lats, syn_lons) if s_times[t0] in h_map else np.zeros((ny, nx), dtype=np.float32)
+            # Strict operational causality for synoptic steering at t0:
+            # If hour(t0) < 04Z, today's 00Z run is still assimilating/disseminating -> use d1 (yesterday 00Z)!
+            t0_date = s_times[t0][:10]
+            t0_hr = int(s_times[t0][11:13])
+            ld_t0 = 1 if (t0_hr < 4 and has_d1) else 0
+            u_key, v_key = f"ecmwf_ifs025__u10_d{ld_t0}", f"ecmwf_ifs025__v10_d{ld_t0}"
+            if s_times[t0] in h_map and np.isfinite(lagged[u_key][h_map[s_times[t0]]]).any():
+                u_syn_full = interpolate_2d_synoptic(lagged[u_key][h_map[s_times[t0]]], syn_lats, syn_lons)
+                v_syn_full = interpolate_2d_synoptic(lagged[v_key][h_map[s_times[t0]]], syn_lats, syn_lons)
+            else:
+                u_syn_full = np.zeros((ny, nx), dtype=np.float32)
+                v_syn_full = np.zeros((ny, nx), dtype=np.float32)
             u_of, v_of = estimate_optical_flow_2d(r_m1, r_0, u_syn_full, v_syn_full)
 
             # Lagrangian convective growth tendency at t0: R(t0) - adv(R(t0-1), 1h)
@@ -400,15 +416,22 @@ def build_nowcast_dataset(
                 y_tgt = s_rain_full[t_tgt][sl]
                 adv_lh = semi_lagrangian_advect(r_0, u_of, v_of, lead_h=lh, diffuse=True)[sl]
 
-                p_ifs = nwp_p["ecmwf_ifs025"][t_tgt]
-                p_aifs = nwp_p["ecmwf_aifs025_single"][t_tgt]
-                p_gfs = nwp_p["gfs_seamless"][t_tgt]
-                p_icon = nwp_p["icon_seamless"][t_tgt]
+                # Midnight-safe + 4h-latency-safe causal NWP lookup:
+                #   - If t0_hr < 4 (00Z..03Z): t_tgt is same UTC day <= 09Z -> use d1 (yesterday's 00Z run!)
+                #   - If t_tgt crosses UTC midnight (date(t_tgt) != date(t0)): use d1 (t0's 00Z run!)
+                #   - Otherwise (same UTC day, t0_hr >= 4): use d0 (t0's 00Z run, >=4h already disseminated!)
+                tgt_date = s_times[t_tgt][:10]
+                causal_ld = 1 if (tgt_date != t0_date or t0_hr < 4) else 0
 
-                # Explicit 500m/1km physical orographic upslope moisture flux at target hour!
-                ut = u_cons[t_tgt]
-                vt = v_cons[t_tgt]
-                tdt = td_cons[t_tgt]
+                p_ifs = nwp_p[causal_ld]["ecmwf_ifs025"][t_tgt]
+                p_aifs = nwp_p[causal_ld]["ecmwf_aifs025_single"][t_tgt]
+                p_gfs = nwp_p[causal_ld]["gfs_seamless"][t_tgt]
+                p_icon = nwp_p[causal_ld]["icon_seamless"][t_tgt]
+
+                # Explicit 500m/1km physical orographic upslope moisture flux at target hour (strictly causal!)
+                ut = u_cons[causal_ld][t_tgt]
+                vt = v_cons[causal_ld][t_tgt]
+                tdt = td_cons[causal_ld][t_tgt]
                 # Saturation vapor proxy qv ~ exp(17.67*Td/(Td+243.5)) normalized
                 qv_proxy = np.exp(17.67 * np.clip(tdt, 5.0, 28.0) / (np.clip(tdt, 5.0, 28.0) + 243.5)) / 30.0
                 upslope = np.maximum(0.0, ut * dz_dx + vt * dz_dy)
@@ -452,6 +475,7 @@ def build_nowcast_dataset(
                 y_list.append(y_tgt.astype(np.float32))
                 lead_list.append(li)
                 sid_list.append(s)
+                t0_list.append(s * 100 + t0)
 
                 base_pers.append(r0_s.astype(np.float32))
                 base_adv.append(adv_lh.astype(np.float32))
@@ -466,7 +490,9 @@ def build_nowcast_dataset(
         "y_mm": np.stack(y_list, axis=0),
         "lead_idx": np.array(lead_list, dtype=np.int64),
         "storm_id": np.array(sid_list, dtype=np.int64),
+        "issue_id": np.array(t0_list, dtype=np.int64),
         "storm_dates": storm_dates,
+        "strict_causal_d0_d1": has_d1,
         "baselines": {
             "Eulerian Persistence": np.stack(base_pers, axis=0),
             "Optical-Flow Advection (PySTEPS-style)": np.stack(base_adv, axis=0),
