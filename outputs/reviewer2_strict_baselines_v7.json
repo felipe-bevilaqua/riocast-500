@@ -1,0 +1,634 @@
+{
+  "task_a_rain_119gauges": {
+    "all_119": {
+      "scores": {
+        "Linear Quantile EMOS (Operational Baseline)": {
+          "n_obs": 73990,
+          "mae": 3.938,
+          "crps": 2.748,
+          "bias": -0.203,
+          "bss_1": 0.326,
+          "bss_5": 0.3098,
+          "bss_15": 0.2479,
+          "auc_15": 0.8821
+        },
+        "HistGBR / GBDT (26-dim incl. 500m Terrain)": {
+          "n_obs": 73990,
+          "mae": 4.079,
+          "crps": 3.023,
+          "bias": -0.858,
+          "bss_1": 0.3033,
+          "bss_5": 0.2969,
+          "bss_15": 0.2139,
+          "auc_15": 0.871
+        },
+        "RioPointOroNet v5 (500m Physics-Guided NN)": {
+          "n_obs": 73990,
+          "mae": 3.807,
+          "crps": 2.786,
+          "bias": -0.937,
+          "bss_1": 0.3423,
+          "bss_5": 0.3273,
+          "bss_15": 0.223,
+          "auc_15": 0.879
+        }
+      },
+      "ours_vs_emos": {
+        "n_days": 178,
+        "mean_diff": 0.0448,
+        "ci95_lo": -0.1073,
+        "ci95_hi": 0.2075,
+        "rel_pct": 1.6,
+        "p_value": 0.31516303310545946
+      },
+      "ours_vs_gbdt": {
+        "n_days": 178,
+        "mean_diff": -0.2409,
+        "ci95_lo": -0.4027,
+        "ci95_hi": -0.1091,
+        "rel_pct": -7.8,
+        "p_value": 0.9669785695123213
+      }
+    },
+    "mountain_ge100m": {
+      "scores": {
+        "Linear Quantile EMOS (Operational Baseline)": {
+          "n_obs": 10565,
+          "mae": 4.817,
+          "crps": 3.566,
+          "bias": -1.665,
+          "bss_1": 0.3422,
+          "bss_5": 0.3345,
+          "bss_15": 0.2583,
+          "auc_15": 0.8878
+        },
+        "HistGBR / GBDT (26-dim incl. 500m Terrain)": {
+          "n_obs": 10565,
+          "mae": 4.942,
+          "crps": 3.946,
+          "bias": -1.212,
+          "bss_1": 0.3329,
+          "bss_5": 0.3274,
+          "bss_15": 0.2607,
+          "auc_15": 0.8851
+        },
+        "RioPointOroNet v5 (500m Physics-Guided NN)": {
+          "n_obs": 10565,
+          "mae": 4.766,
+          "crps": 3.52,
+          "bias": -1.646,
+          "bss_1": 0.3573,
+          "bss_5": 0.3522,
+          "bss_15": 0.2574,
+          "auc_15": 0.8938
+        }
+      },
+      "ours_vs_emos": {
+        "n_days": 178,
+        "mean_diff": -0.0364,
+        "ci95_lo": -0.1656,
+        "ci95_hi": 0.0852,
+        "rel_pct": -1.01,
+        "p_value": 0.5119320812796169
+      },
+      "ours_vs_gbdt": {
+        "n_days": 178,
+        "mean_diff": -0.4324,
+        "ci95_lo": -0.6983,
+        "ci95_hi": -0.219,
+        "rel_pct": -10.84,
+        "p_value": 0.8145277988551478
+      }
+    },
+    "peaks_ge200m": {
+      "scores": {
+        "Linear Quantile EMOS (Operational Baseline)": {
+          "n_obs": 3510,
+          "mae": 5.62,
+          "crps": 4.444,
+          "bias": -3.464,
+          "bss_1": 0.3634,
+          "bss_5": 0.4111,
+          "bss_15": 0.2818,
+          "auc_15": 0.8972
+        },
+        "HistGBR / GBDT (26-dim incl. 500m Terrain)": {
+          "n_obs": 3510,
+          "mae": 5.854,
+          "crps": 5.032,
+          "bias": -1.659,
+          "bss_1": 0.3606,
+          "bss_5": 0.397,
+          "bss_15": 0.3191,
+          "auc_15": 0.8899
+        },
+        "RioPointOroNet v5 (500m Physics-Guided NN)": {
+          "n_obs": 3510,
+          "mae": 5.619,
+          "crps": 4.286,
+          "bias": -2.636,
+          "bss_1": 0.3957,
+          "bss_5": 0.4185,
+          "bss_15": 0.2784,
+          "auc_15": 0.8946
+        }
+      },
+      "ours_vs_emos": {
+        "n_days": 178,
+        "mean_diff": -0.1562,
+        "ci95_lo": -0.3551,
+        "ci95_hi": 0.0119,
+        "rel_pct": -3.55,
+        "p_value": 0.9172818324346993
+      },
+      "ours_vs_gbdt": {
+        "n_days": 178,
+        "mean_diff": -0.738,
+        "ci95_lo": -1.1573,
+        "ci95_hi": -0.4067,
+        "rel_pct": -14.83,
+        "p_value": 0.27692923211862386
+      }
+    },
+    "saopaulo_zeroshot": {
+      "scores": {
+        "Linear Quantile EMOS (Zero-Shot SP)": {
+          "n_obs": 1465,
+          "mae": 4.525,
+          "crps": 3.358,
+          "bias": -1.163,
+          "bss_1": 0.5042,
+          "bss_5": 0.3534,
+          "bss_15": 0.276,
+          "auc_15": 0.8736
+        },
+        "HistGBR / GBDT (Zero-Shot SP)": {
+          "n_obs": 1465,
+          "mae": 5.946,
+          "crps": 3.887,
+          "bias": 0.939,
+          "bss_1": 0.4357,
+          "bss_5": 0.3181,
+          "bss_15": 0.1644,
+          "auc_15": 0.8193
+        },
+        "RioPointOroNet v5 (Zero-Shot SP)": {
+          "n_obs": 1465,
+          "mae": 4.727,
+          "crps": 3.528,
+          "bias": -1.356,
+          "bss_1": 0.4646,
+          "bss_5": 0.3168,
+          "bss_15": 0.2225,
+          "auc_15": 0.8541
+        }
+      },
+      "ours_vs_emos": {
+        "n_days": 153,
+        "mean_diff": 0.1584,
+        "ci95_lo": -0.0745,
+        "ci95_hi": 0.52,
+        "rel_pct": 4.52,
+        "p_value": 0.5916591846415304
+      },
+      "ours_vs_gbdt": {
+        "n_days": 153,
+        "mean_diff": -0.3523,
+        "ci95_lo": -0.6516,
+        "ci95_hi": -0.0916,
+        "rel_pct": -8.78,
+        "p_value": 0.0018014701743836435
+      }
+    }
+  },
+  "task_b_atmos_18m": {
+    "tmax": {
+      "rio_sealed": {
+        "Classical Gaussian EMOS (Gneiting 2005)": {
+          "n_obs": 4035,
+          "mae": 1.583,
+          "rmse": 2.173,
+          "crps": 1.149,
+          "bias": 0.251,
+          "ssr": 0.887
+        },
+        "HistGBR / GBDT (21-dim + Calibrated Spread)": {
+          "n_obs": 4035,
+          "mae": 1.529,
+          "rmse": 2.05,
+          "crps": 1.109,
+          "bias": 0.206,
+          "ssr": 0.758
+        },
+        "RioAtmos-14D v6 (Ours)": {
+          "n_obs": 4035,
+          "mae": 1.449,
+          "rmse": 1.99,
+          "crps": 1.046,
+          "bias": -0.113,
+          "ssr": 0.827
+        }
+      },
+      "saopaulo_zeroshot": {
+        "Classical Gaussian EMOS (Zero-Shot SP)": {
+          "n_obs": 1465,
+          "mae": 1.822,
+          "rmse": 2.449,
+          "crps": 1.31,
+          "bias": 0.529,
+          "ssr": 0.771
+        },
+        "HistGBR / GBDT (Zero-Shot SP)": {
+          "n_obs": 1465,
+          "mae": 1.924,
+          "rmse": 2.509,
+          "crps": 1.442,
+          "bias": 0.751,
+          "ssr": 0.578
+        },
+        "RioAtmos-14D v6 (Zero-Shot SP)": {
+          "n_obs": 1465,
+          "mae": 1.788,
+          "rmse": 2.383,
+          "crps": 1.299,
+          "bias": 0.499,
+          "ssr": 0.678
+        }
+      },
+      "ours_vs_emos": {
+        "mean_diff": -0.1002,
+        "ci95_lo": -0.1528,
+        "ci95_hi": -0.0578,
+        "p_value": 4.169505168190182e-07,
+        "rel_pct": -8.81,
+        "n_days": 153
+      },
+      "ours_vs_gbdt": {
+        "mean_diff": -0.0684,
+        "ci95_lo": -0.1266,
+        "ci95_hi": -0.0105,
+        "p_value": 0.1067569704682832,
+        "rel_pct": -6.19,
+        "n_days": 153
+      }
+    },
+    "tmin": {
+      "rio_sealed": {
+        "Classical Gaussian EMOS (Gneiting 2005)": {
+          "n_obs": 4035,
+          "mae": 1.11,
+          "rmse": 1.444,
+          "crps": 0.8,
+          "bias": -0.07,
+          "ssr": 0.957
+        },
+        "HistGBR / GBDT (21-dim + Calibrated Spread)": {
+          "n_obs": 4035,
+          "mae": 0.84,
+          "rmse": 1.116,
+          "crps": 0.609,
+          "bias": -0.126,
+          "ssr": 1.084
+        },
+        "RioAtmos-14D v6 (Ours)": {
+          "n_obs": 4035,
+          "mae": 0.974,
+          "rmse": 1.27,
+          "crps": 0.686,
+          "bias": 0.167,
+          "ssr": 0.966
+        }
+      },
+      "saopaulo_zeroshot": {
+        "Classical Gaussian EMOS (Zero-Shot SP)": {
+          "n_obs": 1465,
+          "mae": 1.151,
+          "rmse": 1.464,
+          "crps": 0.815,
+          "bias": -0.839,
+          "ssr": 0.949
+        },
+        "HistGBR / GBDT (Zero-Shot SP)": {
+          "n_obs": 1465,
+          "mae": 0.918,
+          "rmse": 1.171,
+          "crps": 0.647,
+          "bias": -0.191,
+          "ssr": 1.068
+        },
+        "RioAtmos-14D v6 (Zero-Shot SP)": {
+          "n_obs": 1465,
+          "mae": 1.068,
+          "rmse": 1.378,
+          "crps": 0.756,
+          "bias": -0.505,
+          "ssr": 0.964
+        }
+      },
+      "ours_vs_emos": {
+        "mean_diff": -0.1087,
+        "ci95_lo": -0.1433,
+        "ci95_hi": -0.0699,
+        "p_value": 1.764194396073954e-12,
+        "rel_pct": -13.67,
+        "n_days": 153
+      },
+      "ours_vs_gbdt": {
+        "mean_diff": 0.0795,
+        "ci95_lo": 0.0276,
+        "ci95_hi": 0.1466,
+        "p_value": 0.0003457748663304555,
+        "rel_pct": 13.1,
+        "n_days": 153
+      }
+    },
+    "td2m": {
+      "rio_sealed": {
+        "Classical Gaussian EMOS (Gneiting 2005)": {
+          "n_obs": 3765,
+          "mae": 0.725,
+          "rmse": 0.953,
+          "crps": 0.524,
+          "bias": -0.119,
+          "ssr": 1.152
+        },
+        "HistGBR / GBDT (21-dim + Calibrated Spread)": {
+          "n_obs": 3765,
+          "mae": 0.735,
+          "rmse": 0.962,
+          "crps": 0.526,
+          "bias": -0.268,
+          "ssr": 1.034
+        },
+        "RioAtmos-14D v6 (Ours)": {
+          "n_obs": 3765,
+          "mae": 0.681,
+          "rmse": 0.901,
+          "crps": 0.492,
+          "bias": -0.145,
+          "ssr": 0.912
+        }
+      },
+      "saopaulo_zeroshot": {
+        "Classical Gaussian EMOS (Zero-Shot SP)": {
+          "n_obs": 1465,
+          "mae": 0.975,
+          "rmse": 1.233,
+          "crps": 0.684,
+          "bias": 0.165,
+          "ssr": 0.934
+        },
+        "HistGBR / GBDT (Zero-Shot SP)": {
+          "n_obs": 1465,
+          "mae": 1.021,
+          "rmse": 1.276,
+          "crps": 0.724,
+          "bias": -0.481,
+          "ssr": 0.963
+        },
+        "RioAtmos-14D v6 (Zero-Shot SP)": {
+          "n_obs": 1465,
+          "mae": 0.974,
+          "rmse": 1.219,
+          "crps": 0.713,
+          "bias": 0.268,
+          "ssr": 0.671
+        }
+      },
+      "ours_vs_emos": {
+        "mean_diff": -0.0336,
+        "ci95_lo": -0.0479,
+        "ci95_hi": -0.019,
+        "p_value": 1.5472594324908913e-07,
+        "rel_pct": -6.49,
+        "n_days": 153
+      },
+      "ours_vs_gbdt": {
+        "mean_diff": -0.0361,
+        "ci95_lo": -0.0719,
+        "ci95_hi": -0.0036,
+        "p_value": 0.01784265899217435,
+        "rel_pct": -6.94,
+        "n_days": 153
+      }
+    },
+    "u10": {
+      "rio_sealed": {
+        "Classical Gaussian EMOS (Gneiting 2005)": {
+          "n_obs": 3705,
+          "mae": 0.739,
+          "rmse": 1.007,
+          "crps": 0.534,
+          "bias": -0.035,
+          "ssr": 0.895
+        },
+        "HistGBR / GBDT (21-dim + Calibrated Spread)": {
+          "n_obs": 3705,
+          "mae": 0.5,
+          "rmse": 0.797,
+          "crps": 0.368,
+          "bias": 0.042,
+          "ssr": 0.672
+        },
+        "RioAtmos-14D v6 (Ours)": {
+          "n_obs": 3705,
+          "mae": 0.496,
+          "rmse": 0.756,
+          "crps": 0.357,
+          "bias": -0.041,
+          "ssr": 0.868
+        }
+      },
+      "saopaulo_zeroshot": {
+        "Classical Gaussian EMOS (Zero-Shot SP)": {
+          "n_obs": 1465,
+          "mae": 0.748,
+          "rmse": 0.946,
+          "crps": 0.532,
+          "bias": 0.219,
+          "ssr": 0.848
+        },
+        "HistGBR / GBDT (Zero-Shot SP)": {
+          "n_obs": 1465,
+          "mae": 0.555,
+          "rmse": 0.69,
+          "crps": 0.427,
+          "bias": 0.303,
+          "ssr": 0.499
+        },
+        "RioAtmos-14D v6 (Zero-Shot SP)": {
+          "n_obs": 1465,
+          "mae": 0.711,
+          "rmse": 0.884,
+          "crps": 0.555,
+          "bias": 0.509,
+          "ssr": 0.455
+        }
+      },
+      "ours_vs_emos": {
+        "mean_diff": -0.1765,
+        "ci95_lo": -0.2012,
+        "ci95_hi": -0.1453,
+        "p_value": 2.542038794120137e-24,
+        "rel_pct": -33.36,
+        "n_days": 153
+      },
+      "ours_vs_gbdt": {
+        "mean_diff": -0.0107,
+        "ci95_lo": -0.0257,
+        "ci95_hi": 0.0054,
+        "p_value": 0.9876470127410487,
+        "rel_pct": -2.94,
+        "n_days": 153
+      }
+    },
+    "v10": {
+      "rio_sealed": {
+        "Classical Gaussian EMOS (Gneiting 2005)": {
+          "n_obs": 3705,
+          "mae": 0.82,
+          "rmse": 1.099,
+          "crps": 0.602,
+          "bias": -0.035,
+          "ssr": 0.764
+        },
+        "HistGBR / GBDT (21-dim + Calibrated Spread)": {
+          "n_obs": 3705,
+          "mae": 0.474,
+          "rmse": 0.709,
+          "crps": 0.35,
+          "bias": -0.03,
+          "ssr": 0.724
+        },
+        "RioAtmos-14D v6 (Ours)": {
+          "n_obs": 3705,
+          "mae": 0.544,
+          "rmse": 0.806,
+          "crps": 0.407,
+          "bias": -0.011,
+          "ssr": 0.796
+        }
+      },
+      "saopaulo_zeroshot": {
+        "Classical Gaussian EMOS (Zero-Shot SP)": {
+          "n_obs": 1465,
+          "mae": 0.634,
+          "rmse": 0.842,
+          "crps": 0.46,
+          "bias": -0.212,
+          "ssr": 1.004
+        },
+        "HistGBR / GBDT (Zero-Shot SP)": {
+          "n_obs": 1465,
+          "mae": 0.551,
+          "rmse": 0.71,
+          "crps": 0.404,
+          "bias": -0.05,
+          "ssr": 0.662
+        },
+        "RioAtmos-14D v6 (Zero-Shot SP)": {
+          "n_obs": 1465,
+          "mae": 0.567,
+          "rmse": 0.712,
+          "crps": 0.427,
+          "bias": -0.353,
+          "ssr": 0.61
+        }
+      },
+      "ours_vs_emos": {
+        "mean_diff": -0.201,
+        "ci95_lo": -0.2416,
+        "ci95_hi": -0.1646,
+        "p_value": 1.3442581266239858e-25,
+        "rel_pct": -33.01,
+        "n_days": 153
+      },
+      "ours_vs_gbdt": {
+        "mean_diff": 0.0597,
+        "ci95_lo": 0.0408,
+        "ci95_hi": 0.0829,
+        "p_value": 3.56875246701794e-08,
+        "rel_pct": 17.15,
+        "n_days": 153
+      }
+    }
+  },
+  "task_c_nowcast_pysteps": {
+    "val_selected_pysteps": {
+      "alpha": 0.95,
+      "beta_psd": 2.5,
+      "val_crps": 0.679
+    },
+    "gridded_sealed_4storms": {
+      "Stochastic PySTEPS (16-Mem)": {
+        "crps": 0.6886569295713663,
+        "rain_mae": 0.9690968459333764,
+        "rain_rmse": 2.279021327468815,
+        "spread_skill": 1.4464848157783756,
+        "csi_05": 0.36793752300491217,
+        "csi_20_member": 0.12447491856498852,
+        "fss_05_5km": 0.5734551024786985,
+        "fss_20_10km": 0.27960724122237113,
+        "fss_50_10km": 0.12349678641250234,
+        "bss_02": 0.07171107813134825,
+        "bss_05": 0.06172123665057294,
+        "bss_20": 0.011932959259293274
+      },
+      "RioDiffNowcast-500 (16-Mem)": {
+        "crps": 0.6076513163728984,
+        "rain_mae": 0.7985622547148917,
+        "rain_rmse": 1.7287393193583236,
+        "spread_skill": 1.080753687492123,
+        "csi_05": 0.5020445677852858,
+        "csi_20_member": 0.1494094003940488,
+        "fss_05_5km": 0.6903836904695091,
+        "fss_20_10km": 0.31517789547850394,
+        "fss_50_10km": 0.15365658460751075,
+        "bss_02": 0.3617660595574945,
+        "bss_05": 0.25113061536571946,
+        "bss_20": 0.11770636730876904
+      }
+    },
+    "raw_gauges_all_119": {
+      "Stochastic PySTEPS (16-Mem)": {
+        "n_obs": 79452,
+        "crps": 0.9238,
+        "mae": 1.2303,
+        "bss_02": 0.007,
+        "bss_20": -0.002,
+        "bss_50": -0.0332
+      },
+      "RioDiffNowcast-500 (16-Mem)": {
+        "n_obs": 79452,
+        "crps": 0.8497,
+        "mae": 1.1035,
+        "bss_02": 0.2283,
+        "bss_20": 0.1013,
+        "bss_50": 0.0501,
+        "csi_05": 0.425,
+        "csi_20": 0.1963
+      }
+    },
+    "raw_gauges_alertario_33": {
+      "Stochastic PySTEPS (16-Mem)": {
+        "n_obs": 31469,
+        "crps": 1.0149,
+        "mae": 1.3282,
+        "bss_02": 0.0327,
+        "bss_20": -0.0223,
+        "bss_50": -0.0508
+      },
+      "RioDiffNowcast-500 (16-Mem)": {
+        "n_obs": 31469,
+        "crps": 0.9052,
+        "mae": 1.1483,
+        "bss_02": 0.3515,
+        "bss_20": 0.1176,
+        "bss_50": 0.051,
+        "csi_05": 0.4655,
+        "csi_20": 0.2249
+      }
+    }
+  },
+  "wall_sec": 229.9
+}

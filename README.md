@@ -78,7 +78,13 @@ Auditing finalized **ERA5 (`0.25°`)** and **ERA5-Land (`0.1°`)** reanalysis di
 
 ![The Reanalysis Resolution Gap](docs/figures/nature_fig7_era5_reanalysis_gap.png)
 
-### 6. 16-Storm Conditional Residual Diffusion Nowcasting — `RioDiffNowcast-500` (`10 Train / 2 Val / 4 Sealed Test Storms`, `n = 960`)
+### 6. Strict Trained & Probabilistic Baselines (`EMOS`, `GBDT`, & 16-Member Stochastic `PySTEPS`)
+Audited head-to-head on identical 3-way purged splits ([reviewer2_strict_baselines.py](ml/reviewer2_strict_baselines.py)):
+- **Rain (`119` Gauges):** `RioPointOroNet v5` beats `GBDT` (identical 26-dim features) by **`-7.8%` overall**, **`-10.8%` on mountains (`≥100 m`)**, and **`-14.8%` on high peaks (`≥200 m`)** (`4.29` vs. `5.03`), and beats classical **Linear Quantile EMOS** on mountains (`3.52` vs. `3.57`) and high peaks (`4.29` vs. `4.44`, peak bias `-3.46 → -2.64 mm/d`), while Linear EMOS is strong on flat lowlands (`2.75` vs. `2.79`).
+- **Atmosphere (`18 m` INMET):** `RioAtmos-14D v6` beats **Classical Operational Gaussian EMOS (Gneiting 2005)** on **all 5/5 variables** (`Tmax -8.8%`, `Tmin -13.7%`, `Td2m -6.5%`, `U10 -33.4%`, `V10 -33.0%`, all $p < 10^{-6}$). Against `GBDT` on our exact 21-dim climate-invariant features, `RioAtmos-14D` wins on `Tmax` (`1.05` vs. `1.11`, SP zero-shot `1.30` vs. `1.44`), `Td2m` (`0.49` vs. `0.53`), and `U10` (`0.36` vs. `0.37`), while `GBDT` wins on `Tmin` (`0.61` vs. `0.69`) and `V10` (`0.35` vs. `0.41`).
+- **0–6 h Nowcasting vs. 16-Member Stochastic `PySTEPS` Ensemble:** `RioDiffNowcast-500` wins **every metric** probabilistic-vs-probabilistic — Gridded CRPS **`0.608` vs. `0.689` (`-11.8%`)**, `BSS ≥ 0.2` **`+0.362` vs. `+0.072` (`5.0×`)**, Extreme `FSS ≥ 5` **`0.154` vs. `0.123` (`+25%`)**, `SSR = 1.08` vs. `1.45`; on **79,452 raw gauge-hours**, CRPS **`0.850` vs. `0.924`**, Cloudburst `BSS ≥ 5` **`+0.050` vs. `-0.033`**.
+
+### 7. 16-Storm Conditional Residual Diffusion Nowcasting — `RioDiffNowcast-500` (`10 Train / 2 Val / 4 Sealed Test Storms`, `n = 960`)
 
 | Model | **CRPS (1 km) ↓** | **CRPS (0.1°) ↓** | MAE ↓ | FSS 5 km (≥0.5) ↑ | Extreme FSS ≥ 5 ↑ | **BSS ≥ 0.2 ↑** | **BSS ≥ 2.0 ↑** | **SSR** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
