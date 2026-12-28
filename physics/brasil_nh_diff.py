@@ -421,10 +421,27 @@ class BrasilNHDiffCore(nn.Module):
         }
 
 
+    def reset_physics_init(self, mode: str = "low") -> None:
+        """Deliberately perturb physical parameters far from textbook values to verify end-to-end parameter recovery."""
+        val = -2.2 if mode == "low" else 2.2
+        with torch.no_grad():
+            for pde in (self.orog_500m, self.orog_2km):
+                pde.raw_tau_c.fill_(val)
+                pde.raw_tau_f.fill_(val * 0.85)  # break algebraic symmetry cleanly!
+                pde.raw_hw.fill_(val)
+                pde.raw_frc.fill_(val)
+                pde.raw_moist_red.fill_(val)
+            self.bl_pde.raw_lapse_alpha.fill_(val)
+            self.bl_pde.raw_sea_len_km.fill_(val)
+            self.bl_pde.raw_u_mix.fill_(val)
+            self.bl_pde.raw_kat_coef.fill_(val)
+            self.bl_pde.raw_shelter_coef.fill_(val)
+
+
 class StationPhysicsBank:
     """
     Precomputed exact per-station spectral terrain tensors & 36-azimuth upwind polar ray tables
-    for all S stations across Brazil (~5 MB total RAM instead of gigabytes!).
+    for all S stations across Brazil (~5-12 MB total RAM/VRAM instead of gigabytes!).
 
     Eliminates redundant rfft2/irfft2/grid_sample overhead per batch while remaining
     MATHEMATICALLY IDENTICAL to full 2D Fourier Smith-Barstad PDE evaluation at the station center
@@ -441,12 +458,14 @@ class StationPhysicsBank:
         h_nwp: torch.Tensor,       # (S,)
         prom_4km: torch.Tensor,    # (S,)
         n_az: int = 36,
+        full_spectrum: bool = False,
     ):
         S, P, _ = h_500m.shape
         c = P // 2
         self.S = S
         self.P = P
         self.n_az = n_az
+        self.full_spectrum = bool(full_spectrum)
 
         wy = torch.hann_window(P, periodic=False)
         wx = torch.hann_window(P, periodic=False)
@@ -466,11 +485,8 @@ class StationPhysicsBank:
         self.h_hat_500, self.H_eff_500, self.dhdx_500, self.dhdy_500 = _prep_spec(h_500m.float(), 500.0)
         self.h_hat_2k, self.H_eff_2k, self.dhdx_2k, self.dhdy_2k = _prep_spec(h_2km.float(), 2000.0)
 
-        # Precompute exact Hermitian-weighted inverse DFT kernel for 3x3 average around center (c, c):
-        #   Re( sum_{ky, kx} h_hat(ky, kx) * W_c3x3(ky, kx) ) == irfft2(h_hat)[c-1:c+2, c-1:c+2].mean() !
         ky_idx = torch.arange(P, dtype=torch.float64)
         kx_idx = torch.arange(P // 2 + 1, dtype=torch.float64)
-        # Hermitian multiplicity: kx=0 and kx=P//2 appear once; all interior kx appear twice (conjugate pair)
         herm_w = torch.full((P // 2 + 1,), 2.0, dtype=torch.float64)
         herm_w[0] = 1.0
         if P % 2 == 0:
@@ -483,34 +499,37 @@ class StationPhysicsBank:
                 w_3x3 += (ph_y[:, None] * ph_x[None, :]) / 9.0
         w_3x3 = w_3x3 * (herm_w[None, :] / (P * P))
 
-        # Exact spectral truncation to |ky| <= 8, kx <= 8 (17x9 = 153 modes -> 3.6x faster, >99% mountain-wave energy!)
-        ky_keep = list(range(0, min(9, P // 2))) + list(range(max(P // 2, P - 8), P))
-        kx_keep = list(range(0, min(9, P // 2 + 1)))
+        if self.full_spectrum:
+            # Keep ALL P x (P//2 + 1) = 544 exact Fourier modes (zero truncation on GPU!)
+            ky_keep = list(range(P))
+            kx_keep = list(range(P // 2 + 1))
+        else:
+            # T8 spectral truncation (|ky| <= 8, kx <= 8 -> 153 modes, fast on CPU, >99% energy)
+            ky_keep = list(range(0, min(9, P // 2))) + list(range(max(P // 2, P - 8), P))
+            kx_keep = list(range(0, min(9, P // 2 + 1)))
         self.ky_keep = torch.tensor(ky_keep, dtype=torch.long)
         self.kx_keep = torch.tensor(kx_keep, dtype=torch.long)
         self.h_hat_500 = self.h_hat_500[:, self.ky_keep][:, :, self.kx_keep].contiguous()
         self.h_hat_2k = self.h_hat_2k[:, self.ky_keep][:, :, self.kx_keep].contiguous()
         self.w_c3x3 = w_3x3.to(torch.complex64)[self.ky_keep][:, self.kx_keep].contiguous()
 
-        # Precompute 36-azimuth polar upwind ray profiles (every 10 deg) for water & terrain shelter!
         radii_500 = torch.tensor([500.0, 1000.0, 2000.0, 3500.0, 5000.0, 7000.0], dtype=torch.float32)
         radii_2k = torch.tensor([2000.0, 4000.0, 8000.0, 14000.0, 22000.0, 30000.0], dtype=torch.float32)
-        angles = torch.linspace(0.0, 2.0 * math.pi, n_az + 1)[:-1]  # (A,)
+        angles = torch.linspace(0.0, 2.0 * math.pi, n_az + 1)[:-1]
         ux, uy = torch.cos(angles), torch.sin(angles)
 
         def _polar_sample(field: torch.Tensor, radii: torch.Tensor, dx_m: float) -> torch.Tensor:
             half_span = 0.5 * (P - 1) * dx_m
-            gx = (ux[:, None] * radii[None, :] / half_span).clamp(-0.98, 0.98)  # (A, K)
+            gx = (ux[:, None] * radii[None, :] / half_span).clamp(-0.98, 0.98)
             gy = (uy[:, None] * radii[None, :] / half_span).clamp(-0.98, 0.98)
-            grid = torch.stack([gx, gy], dim=-1).unsqueeze(0).expand(S, -1, -1, -1)  # (S, A, K, 2)
+            grid = torch.stack([gx, gy], dim=-1).unsqueeze(0).expand(S, -1, -1, -1)
             out = F.grid_sample(field.float().unsqueeze(1), grid, mode="bilinear", padding_mode="border", align_corners=True)
-            return out[:, 0]  # (S, A, K)
+            return out[:, 0]
 
-        self.w_ray_500 = _polar_sample(water_500m, radii_500, 500.0)     # (S, 36, 6)
-        self.w_ray_2k = _polar_sample(water_2km, radii_2k, 2000.0)       # (S, 36, 6)
+        self.w_ray_500 = _polar_sample(water_500m, radii_500, 500.0)
+        self.w_ray_2k = _polar_sample(water_2km, radii_2k, 2000.0)
         h_ray_500 = _polar_sample(h_500m, radii_500, 500.0)
         h_ray_2k = _polar_sample(h_2km, radii_2k, 2000.0)
-        # Precompute max upwind horizon angle per azimuth!
         self.sh_az_500 = ((h_ray_500 - h_center.float()[:, None, None]) / (radii_500[None, None, :] + 400.0)).amax(dim=-1).clamp(-0.4, 0.6)
         self.sh_az_2k = ((h_ray_2k - h_center.float()[:, None, None]) / (radii_2k[None, None, :] + 1200.0)).amax(dim=-1).clamp(-0.3, 0.5)
 
@@ -518,6 +537,17 @@ class StationPhysicsBank:
         self.h_nwp = h_nwp.float()
         self.prom_4km = prom_4km.float()
         self.dz_dy_500 = self.dhdy_500.clone()
+
+    def to(self, device: torch.device | str) -> "StationPhysicsBank":
+        for attr in (
+            "h_hat_500", "H_eff_500", "dhdx_500", "dhdy_500",
+            "h_hat_2k", "H_eff_2k", "dhdx_2k", "dhdy_2k",
+            "ky_keep", "kx_keep", "w_c3x3",
+            "w_ray_500", "w_ray_2k", "sh_az_500", "sh_az_2k",
+            "h_center", "h_nwp", "prom_4km", "dz_dy_500",
+        ):
+            setattr(self, attr, getattr(self, attr).to(device))
+        return self
 
 
 def forward_brasil_nh_fast(

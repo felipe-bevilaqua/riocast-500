@@ -249,37 +249,49 @@ def sample_flow_ensemble(
 
 
 def main() -> None:
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--scale-up", action="store_true", help="GPU A100 Scale-Up: hidden=48/42, 20 epochs, 8-step ODE, fresh checkpoints")
+    args = ap.parse_args()
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    scale_up = bool(args.scale_up)
+    s1_h = 48 if scale_up else 24
+    fl_h = 42 if scale_up else 21
+    n_ep = 20 if scale_up else 8
+    n_ode = 8 if scale_up else 3
+    suf = "_v9scale" if scale_up else ""
+
     t0 = time.time()
     ds = _load_or_build_16s_dataset()
     tr_m, va_m, te_m, _, _, _ = _get_split_masks(ds)
     X, src, y = ds["X"], ds["src_log"], ds["y_mm"]
     lead = (ds["lead_idx"].astype(np.float32) + 1.0)
 
-    print(f"[BrasilCast-Nowcast v8] Train={tr_m.sum()} | Val={va_m.sum()} | SealedTest={te_m.sum()} (exact 10/2/4 storm split!)")
-    # 1. Train Stage 1 (Differentiable 2D Smith-Barstad Spectral PDE + Continuous Log-Lead Handover)
+    print(f"[BrasilCast-Nowcast v8] device={device} scale_up={scale_up} (h={s1_h}/{fl_h}, ep={n_ep}, ode={n_ode}) | Train={tr_m.sum()} | Val={va_m.sum()} | SealedTest={te_m.sum()}")
     torch.manual_seed(42)
-    s1 = BrasilCastNowcastStage1(in_ch=X.shape[1], hidden=24)
-    s1_ckpt = OUT_DIR / "brasilcast500_v8_nowcast_stage1.pt"
+    s1 = BrasilCastNowcastStage1(in_ch=X.shape[1], hidden=s1_h).to(device)
+    s1_ckpt = OUT_DIR / f"brasilcast500_v8_nowcast_stage1{suf}.pt"
     tr_idx = np.where(tr_m)[0]
     va_idx = np.where(va_m)[0]
     te_idx = np.where(te_m)[0]
     rng = np.random.default_rng(42)
 
     if s1_ckpt.exists():
-        s1.load_state_dict(torch.load(s1_ckpt, map_location="cpu", weights_only=True))
+        s1.load_state_dict(torch.load(s1_ckpt, map_location=device, weights_only=True))
         print(f"  [Stage1-SpectralPDE] Loaded cached {s1_ckpt.name}")
     else:
         opt1 = torch.optim.AdamW(s1.parameters(), lr=1.8e-3, weight_decay=2e-3)
-        sch1 = torch.optim.lr_scheduler.CosineAnnealingLR(opt1, T_max=8, eta_min=2e-4)
+        sch1 = torch.optim.lr_scheduler.CosineAnnealingLR(opt1, T_max=n_ep, eta_min=2e-4)
         best_vl, best_st = float("inf"), None
-        for ep in range(1, 9):
+        for ep in range(1, n_ep + 1):
             s1.train()
             perm = rng.permutation(tr_idx)
             for i in range(0, len(perm), 64):
                 bi = perm[i : i + 64]
                 opt1.zero_grad(set_to_none=True)
-                o = s1(torch.from_numpy(X[bi]), torch.from_numpy(src[bi]), torch.from_numpy(lead[bi]))
-                loss = nowcast_loss(o, torch.from_numpy(y[bi]))
+                o = s1(torch.from_numpy(X[bi]).to(device), torch.from_numpy(src[bi]).to(device), torch.from_numpy(lead[bi]).to(device))
+                loss = nowcast_loss(o, torch.from_numpy(y[bi]).to(device))
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(s1.parameters(), 2.0)
                 opt1.step()
@@ -289,16 +301,16 @@ def main() -> None:
             with torch.no_grad():
                 for i in range(0, len(va_idx), 128):
                     bi = va_idx[i : i + 128]
-                    o = s1(torch.from_numpy(X[bi]), torch.from_numpy(src[bi]), torch.from_numpy(lead[bi]))
-                    vl_s += float(nowcast_loss(o, torch.from_numpy(y[bi])).item()) * len(bi)
+                    o = s1(torch.from_numpy(X[bi]).to(device), torch.from_numpy(src[bi]).to(device), torch.from_numpy(lead[bi]).to(device))
+                    vl_s += float(nowcast_loss(o, torch.from_numpy(y[bi]).to(device)).item()) * len(bi)
             vl = vl_s / len(va_idx)
             if vl < best_vl:
                 best_vl = vl
-                best_st = {k: v.detach().clone() for k, v in s1.state_dict().items()}
-            if ep in (1, 4, 6, 8):
-                print(f"  [Stage1-SpectralPDE] ep {ep:2d}/8 val={vl:.4f} best={best_vl:.4f} ({time.time()-t0:.1f}s)")
+                best_st = {k: v.detach().cpu().clone() for k, v in s1.state_dict().items()}
+            if ep in (1, 5, 10, n_ep):
+                print(f"  [Stage1-SpectralPDE] ep {ep:2d}/{n_ep} val={vl:.4f} best={best_vl:.4f} ({time.time()-t0:.1f}s)")
         s1.load_state_dict(best_st)
-        torch.save(s1.state_dict(), s1_ckpt)
+        torch.save(best_st, s1_ckpt)
     s1.eval()
     print("  [Learned 2D Spectral Orographic PDE params]:", s1.spec_pde.export_params())
 
@@ -307,14 +319,14 @@ def main() -> None:
         with torch.no_grad():
             for i in range(0, len(idxs), 128):
                 bi = idxs[i : i + 128]
-                o = s1(torch.from_numpy(X[bi]), torch.from_numpy(src[bi]), torch.from_numpy(lead[bi]))
-                bm.append(o["rain_mm"].numpy())
-                pr.append(o["probs"].numpy())
-                po.append(o["p_orog_pos"].numpy())
+                o = s1(torch.from_numpy(X[bi]).to(device), torch.from_numpy(src[bi]).to(device), torch.from_numpy(lead[bi]).to(device))
+                bm.append(o["rain_mm"].cpu().numpy())
+                pr.append(o["probs"].cpu().numpy())
+                po.append(o["p_orog_pos"].cpu().numpy())
         return np.concatenate(bm, 0), np.concatenate(pr, 0), np.concatenate(po, 0)
 
-    flow_ckpt = OUT_DIR / "brasilcast500_v8_nowcast_flow_head.pt"
-    beta_json = OUT_DIR / "brasilcast500_v8_nowcast_beta.json"
+    flow_ckpt = OUT_DIR / f"brasilcast500_v8_nowcast_flow_head{suf}.pt"
+    beta_json = OUT_DIR / f"brasilcast500_v8_nowcast_beta{suf}.json"
     bm_te, pr_te, po_te = _run_s1(te_idx)
 
     def _make_flow_cond(idxs, bm, pr, po):
@@ -329,30 +341,30 @@ def main() -> None:
 
     # 2. Load or Train Stage 2 (Correlated Multi-Scale Rectified Flow-Matching Velocity Network!)
     torch.manual_seed(42)
-    flow = CorrelatedRectifiedFlowHead(cond_ch=9, hidden=21)
+    flow = CorrelatedRectifiedFlowHead(cond_ch=9, hidden=fl_h).to(device)
     if flow_ckpt.exists():
-        flow.load_state_dict(torch.load(flow_ckpt, map_location="cpu", weights_only=True))
+        flow.load_state_dict(torch.load(flow_ckpt, map_location=device, weights_only=True))
         print(f"  [Stage2-FlowMatch] Loaded cached {flow_ckpt.name} ({time.time()-t0:.1f}s)")
     else:
         bm_tr, pr_tr, po_tr = _run_s1(tr_idx)
         bm_va, pr_va, po_va = _run_s1(va_idx)
         c_tr = _make_flow_cond(tr_idx, bm_tr, pr_tr, po_tr)
         c_va = _make_flow_cond(va_idx, bm_va, pr_va, po_va)
-        opt2 = torch.optim.AdamW(flow.parameters(), lr=4e-3, weight_decay=1e-3)
+        opt2 = torch.optim.AdamW(flow.parameters(), lr=3.5e-3, weight_decay=1e-3)
         r_tr_all = (np.log1p(np.maximum(0.0, y[tr_idx]))[:, None] - np.log1p(np.maximum(0.0, bm_tr))).astype(np.float32)
         r_va_all = (np.log1p(np.maximum(0.0, y[va_idx]))[:, None] - np.log1p(np.maximum(0.0, bm_va))).astype(np.float32)
         best_fv, best_fst = float("inf"), None
-        for ep in range(1, 9):
+        for ep in range(1, n_ep + 1):
             flow.train()
             perm = rng.permutation(len(tr_idx))
             for i in range(0, len(perm), 64):
                 bi = perm[i : i + 64]
-                cond_b, r0 = torch.from_numpy(c_tr[bi]), torch.from_numpy(r_tr_all[bi])
+                cond_b, r0 = torch.from_numpy(c_tr[bi]).to(device), torch.from_numpy(r_tr_all[bi]).to(device)
                 amp = flow.predict_amp(cond_b)
                 l_amp = (0.5 * (r0 / amp) ** 2 + torch.log(amp)).mean()
                 x1 = (r0 / amp.detach()).clamp(-3.5, 3.5)
-                x0 = _correlated_noise(x1.shape, x1.device)
-                t_u = torch.rand(len(bi))
+                x0 = _correlated_noise(x1.shape, device)
+                t_u = torch.rand(len(bi), device=device)
                 xt = (1.0 - t_u.view(-1, 1, 1, 1)) * x0 + t_u.view(-1, 1, 1, 1) * x1
                 opt2.zero_grad(set_to_none=True)
                 (F.mse_loss(flow(xt, t_u, cond_b), x1 - x0) + 0.35 * l_amp).backward()
@@ -360,14 +372,16 @@ def main() -> None:
                 opt2.step()
             flow.eval()
             with torch.no_grad():
-                cv, rv = torch.from_numpy(c_va), torch.from_numpy(r_va_all)
+                cv, rv = torch.from_numpy(c_va).to(device), torch.from_numpy(r_va_all).to(device)
                 x1v = (rv / flow.predict_amp(cv)).clamp(-3.5, 3.5)
-                x0v = _correlated_noise(x1v.shape, x1v.device)
-                fv = float(F.mse_loss(flow(0.5 * x0v + 0.5 * x1v, torch.full((len(va_idx),), 0.5), cv), x1v - x0v).item())
+                x0v = _correlated_noise(x1v.shape, device)
+                fv = float(F.mse_loss(flow(0.5 * x0v + 0.5 * x1v, torch.full((len(va_idx),), 0.5, device=device), cv), x1v - x0v).item())
             if fv < best_fv:
-                best_fv, best_fst = fv, {k: v.detach().clone() for k, v in flow.state_dict().items()}
+                best_fv, best_fst = fv, {k: v.detach().cpu().clone() for k, v in flow.state_dict().items()}
+            if ep in (1, 5, 10, n_ep):
+                print(f"  [Stage2-FlowMatch] ep {ep:2d}/{n_ep} val_vel={fv:.4f} best={best_fv:.4f} ({time.time()-t0:.1f}s)")
         flow.load_state_dict(best_fst)
-        torch.save(flow.state_dict(), flow_ckpt)
+        torch.save(best_fst, flow_ckpt)
     flow.eval()
 
     if beta_json.exists():
@@ -378,7 +392,8 @@ def main() -> None:
     else:
         bm_va, pr_va, po_va = _run_s1(va_idx)
         c_va = _make_flow_cond(va_idx, bm_va, pr_va, po_va)
-        x_va, bl_va, amp_va, wg_va = sample_flow_ensemble(flow, torch.from_numpy(bm_va), torch.from_numpy(c_va), n_members=8, n_steps=3, seed=42, return_raw=True)
+        x_va, bl_va, amp_va, wg_va = sample_flow_ensemble(flow, torch.from_numpy(bm_va).to(device), torch.from_numpy(c_va).to(device), n_members=8, n_steps=n_ode, seed=42, return_raw=True)
+        x_va, bl_va, amp_va, wg_va = x_va.cpu(), bl_va.cpu(), amp_va.cpu(), wg_va.cpu()
         best_beta, best_gain, best_vcrps = 0.30, 1.4, float("inf")
         for gain in (1.0, 1.35, 1.70, 2.0):
             for beta in (0.20, 0.35, 0.50):
@@ -390,15 +405,15 @@ def main() -> None:
         beta_json.write_text(json.dumps({"val_ito_beta": best_beta, "val_disp_gain": best_gain, "val_crps": best_vcrps}))
         print(f"  [FlowMatch] Val-selected ito_beta={best_beta}, disp_gain={best_gain} (val CRPS={best_vcrps:.3f}, {time.time()-t0:.1f}s)")
 
-    # 3. Evaluate on 4 Sealed Test Storms (16-member Flow-Matching Ensemble, 3-step straight-line ODE, cached!)
-    ens_cache = OUT_DIR / "brasilcast500_v8_nowcast_ens_te.npz"
+    # 3. Evaluate on 4 Sealed Test Storms (16-member Flow-Matching Ensemble, cached!)
+    ens_cache = OUT_DIR / f"brasilcast500_v8_nowcast_ens_te{suf}.npz"
     if ens_cache.exists():
         ens_te = np.load(ens_cache)["ens_te"].astype(np.float32)
     else:
         ens_te_l = []
         for i in range(0, len(te_idx), 120):
             e = min(len(te_idx), i + 120)
-            part = sample_flow_ensemble(flow, torch.from_numpy(bm_te[i:e]), torch.from_numpy(c_te[i:e]), n_members=16, n_steps=3, ito_beta=best_beta, disp_gain=best_gain, seed=2026 + i).numpy()
+            part = sample_flow_ensemble(flow, torch.from_numpy(bm_te[i:e]).to(device), torch.from_numpy(c_te[i:e]).to(device), n_members=16, n_steps=n_ode, ito_beta=best_beta, disp_gain=best_gain, seed=2026 + i).cpu().numpy()
             ens_te_l.append(part.astype(np.float16))
             print(f"  [FlowMatch-Sample] {e}/{len(te_idx)} sealed frames ({time.time()-t0:.1f}s)")
         ens_te = np.concatenate(ens_te_l, axis=0).astype(np.float32)
@@ -480,7 +495,16 @@ def main() -> None:
         "psd_stage1_ratio_4km": round(float(psd_s1[3] / max(psd_obs[3], 1e-9)), 3),
         "runtime_sec": round(time.time() - t0, 1),
     }
-    torch.save({"stage1": s1.state_dict(), "flow": flow.state_dict(), "ito_beta": best_beta}, OUT_DIR / "brasilcast500_v8_nowcast_flow.pt")
+    torch.save({
+        "stage1": {k: v.detach().cpu() for k, v in s1.state_dict().items()},
+        "flow": {k: v.detach().cpu() for k, v in flow.state_dict().items()},
+        "ito_beta": best_beta,
+        "disp_gain": best_gain,
+        "scale_up": scale_up,
+        "s1_h": s1_h,
+        "fl_h": fl_h,
+        "n_ode": n_ode,
+    }, OUT_DIR / "brasilcast500_v8_nowcast_flow.pt")
     (OUT_DIR / "brasilcast500_v8_nowcast_flow.json").write_text(json.dumps(res, indent=2))
     print("\n================ BrasilCast-500 v8 (0-6 h Spectral-PDE + Rectified Flow-Matching) ================")
     print("  Gridded 4 Sealed Storms:", json.dumps(grid_metrics))

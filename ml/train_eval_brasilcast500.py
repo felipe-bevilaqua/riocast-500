@@ -48,13 +48,21 @@ from ml.brasilcast_500 import (
 from ml.rio_rain_18m_eval import block_bootstrap_ci
 from physics.brasil_nh_diff import StationPhysicsBank
 
-torch.set_num_threads(4)
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+if DEVICE.type == "cpu":
+    torch.set_num_threads(4)
+
+
+def _to_device(batch: dict[str, torch.Tensor], device: torch.device = DEVICE) -> dict[str, torch.Tensor]:
+    if device.type == "cpu":
+        return batch
+    return {k: v.to(device, non_blocking=True) for k, v in batch.items()}
 
 
 # =============================================================================
 # 1. UNIFIED ALL-BRAZIL DATASET BUILDER (667 STATIONS, 51-MEM IFS ENS + AIFS)
 # =============================================================================
-def build_all_brazil_dataset() -> tuple[dict, StationPhysicsBank]:
+def build_all_brazil_dataset(full_spectrum: bool = False) -> tuple[dict, StationPhysicsBank]:
     t0 = time.time()
     br = dict(np.load(DATA_DIR / "inmet_all_brazil_18m.npz", allow_pickle=True))
     g_rio = dict(np.load(DATA_DIR / "rio_unified_point_gauges.npz", allow_pickle=True))
@@ -109,6 +117,7 @@ def build_all_brazil_dataset() -> tuple[dict, StationPhysicsBank]:
         torch.from_numpy(h_center),
         torch.from_numpy(h_nwp),
         torch.from_numpy(prom_4km),
+        full_spectrum=full_spectrum,
     )
 
     # Static 10-dim terrain features per station
@@ -478,10 +487,16 @@ def train_brasilcast(
     seed: int = 42,
     init_state: dict | None = None,
     attach_adapter: bool = False,
+    adapt_rain: bool = False,
     drop_aifs_prob: float = 0.20,
+    physics_lr_mult: float = 1.0,
+    physics_init_mode: str | None = None,
+    pretrain_physics_epochs: int = 0,
     tag: str = "BrasilCast",
 ) -> BrasilCast500Net:
     torch.manual_seed(seed)
+    if DEVICE.type == "cuda":
+        torch.cuda.manual_seed_all(seed)
     rng = np.random.default_rng(seed)
     mdl = BrasilCast500Net(
         ens_feat_dim=ds["ens_feats"].shape[1],
@@ -494,11 +509,46 @@ def train_brasilcast(
     )
     if init_state is not None:
         mdl.load_state_dict(init_state, strict=False)
+    if physics_init_mode in ("low", "high"):
+        mdl.physics_core.reset_physics_init(physics_init_mode)
     if attach_adapter:
-        mdl.attach_regional_adapter(rank=8)
+        mdl.attach_regional_adapter(rank=8, adapt_rain=adapt_rain)
 
-    params = [p for p in mdl.parameters() if p.requires_grad]
-    opt = torch.optim.AdamW(params, lr=lr, weight_decay=wd)
+    mdl.to(DEVICE)
+    bank.to(DEVICE)
+
+    # Optional Phase 0: Pre-train physics core + physical injection scales while backbone is frozen (for parameter recovery!)
+    if pretrain_physics_epochs > 0 and use_physics and use_terrain and not attach_adapter:
+        phys_ids = {id(p) for p in mdl.physics_core.parameters()} | {id(p) for p in mdl.cont_phys_scale.parameters()}
+        phys_params = [p for p in mdl.parameters() if id(p) in phys_ids and p.requires_grad]
+        opt_p = torch.optim.AdamW(phys_params, lr=max(lr * 15.0, 4e-2), weight_decay=0.0)
+        for pep in range(1, pretrain_physics_epochs + 1):
+            mdl.train()
+            perm = rng.permutation(tr_idx)
+            for s0 in range(0, len(perm), batch_size):
+                bidx = perm[s0 : s0 + batch_size]
+                if len(bidx) < 32:
+                    continue
+                batch = _to_device(_slice_batch(ds, bidx, drop_aifs_prob=0.0, rng=rng))
+                opt_p.zero_grad(set_to_none=True)
+                loss, _ = brasilcast_joint_loss(mdl(batch, bank=bank), batch)
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(phys_params, 2.0)
+                opt_p.step()
+            if pep in (1, pretrain_physics_epochs):
+                print(f"  [{tag}-PhysPre ep {pep}/{pretrain_physics_epochs}] {mdl.physics_core.export_learned_physics()['bl_pde']}")
+
+    if physics_lr_mult != 1.0 and use_physics and not attach_adapter:
+        phys_ids = {id(p) for p in mdl.physics_core.parameters()}
+        p_phys = [p for p in mdl.parameters() if p.requires_grad and id(p) in phys_ids]
+        p_rest = [p for p in mdl.parameters() if p.requires_grad and id(p) not in phys_ids]
+        param_groups = [{"params": p_rest, "lr": lr, "weight_decay": wd}, {"params": p_phys, "lr": lr * physics_lr_mult, "weight_decay": 0.0}]
+        all_train_params = p_rest + p_phys
+    else:
+        all_train_params = [p for p in mdl.parameters() if p.requires_grad]
+        param_groups = [{"params": all_train_params, "lr": lr, "weight_decay": wd}]
+
+    opt = torch.optim.AdamW(param_groups)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs, eta_min=lr * 0.05)
 
     best_vl = float("inf")
@@ -506,24 +556,22 @@ def train_brasilcast(
     no_imp = 0
     t0 = time.time()
 
-    # Subsample validation if huge for fast epoch checks (deterministic!)
-    va_eval = va_idx if len(va_idx) <= 40000 else va_idx[:: max(1, len(va_idx) // 40000)]
+    va_eval = va_idx if len(va_idx) <= 60000 else va_idx[:: max(1, len(va_idx) // 60000)]
 
     for ep in range(1, epochs + 1):
         mdl.train()
         perm = rng.permutation(tr_idx)
-        # Cap per-epoch steps on very large datasets so all experiments run crisply while still seeing every sample across epochs!
         tr_loss_sum, nb = 0.0, 0
         for s0 in range(0, len(perm), batch_size):
             bidx = perm[s0 : s0 + batch_size]
             if len(bidx) < 32:
                 continue
-            batch = _slice_batch(ds, bidx, drop_aifs_prob=drop_aifs_prob, rng=rng)
+            batch = _to_device(_slice_batch(ds, bidx, drop_aifs_prob=drop_aifs_prob, rng=rng))
             opt.zero_grad(set_to_none=True)
             out = mdl(batch, bank=bank)
             loss, _ = brasilcast_joint_loss(out, batch)
             loss.backward()
-            torch.nn.utils.clip_grad_norm_(params, 2.0)
+            torch.nn.utils.clip_grad_norm_(all_train_params, 2.0)
             opt.step()
             tr_loss_sum += float(loss.item())
             nb += 1
@@ -532,34 +580,34 @@ def train_brasilcast(
         mdl.eval()
         vl_sum, vn = 0.0, 0
         with torch.no_grad():
-            for s0 in range(0, len(va_eval), 4096):
-                bidx = va_eval[s0 : s0 + 4096]
-                batch = _slice_batch(ds, bidx, drop_aifs_prob=0.0)
+            for s0 in range(0, len(va_eval), 8192):
+                bidx = va_eval[s0 : s0 + 8192]
+                batch = _to_device(_slice_batch(ds, bidx, drop_aifs_prob=0.0))
                 loss, _ = brasilcast_joint_loss(mdl(batch, bank=bank), batch)
                 vl_sum += float(loss.item()) * len(bidx)
                 vn += len(bidx)
         vl = vl_sum / max(vn, 1)
         if vl < best_vl - 1e-4:
             best_vl = vl
-            best_st = {k: v.detach().clone() for k, v in mdl.state_dict().items()}
+            best_st = {k: v.detach().cpu().clone() for k, v in mdl.state_dict().items()}
             no_imp = 0
         else:
             no_imp += 1
-        if ep in (1, 5, 10, epochs) or no_imp == 0:
-            if ep in (1, 5, 10, epochs):
-                print(f"  [{tag} s={seed}] ep {ep:2d}/{epochs} tr={tr_loss_sum/max(nb,1):.4f} val={vl:.4f} best={best_vl:.4f} ({time.time()-t0:.1f}s)")
-        if no_imp >= 5 and ep >= 8:
-            print(f"  [{tag} s={seed}] Early stop ep {ep}, best val={best_vl:.4f} ({time.time()-t0:.1f}s)")
+        if ep in (1, 5, 10, 15, epochs):
+            print(f"  [{tag} s={seed} {DEVICE.type}] ep {ep:2d}/{epochs} tr={tr_loss_sum/max(nb,1):.4f} val={vl:.4f} best={best_vl:.4f} ({time.time()-t0:.1f}s)")
+        if no_imp >= 6 and ep >= 8:
+            print(f"  [{tag} s={seed} {DEVICE.type}] Early stop ep {ep}, best val={best_vl:.4f} ({time.time()-t0:.1f}s)")
             break
 
     if best_st is not None:
         mdl.load_state_dict(best_st)
+    mdl.to("cpu")
     return mdl
 
 
 @torch.no_grad()
 def infer_brasilcast(models: list[BrasilCast500Net], ds: dict, bank: StationPhysicsBank, idx: np.ndarray) -> dict[str, np.ndarray]:
-    """Run 1- or multi-seed ensemble inference cleanly over arbitrary row indices."""
+    """Run 1- or multi-seed ensemble inference cleanly over arbitrary row indices (auto CUDA GPU when available)."""
     N = len(idx)
     res = {
         "rain_mean_mm": np.zeros(N, dtype=np.float32),
@@ -570,21 +618,25 @@ def infer_brasilcast(models: list[BrasilCast500Net], ds: dict, bank: StationPhys
         res[f"{v}_mu"] = np.zeros(N, dtype=np.float32)
         res[f"{v}_var"] = np.zeros(N, dtype=np.float32)
 
+    bank.to(DEVICE)
     M = len(models)
+    bs_inf = 8192 if DEVICE.type == "cuda" else 4096
     for mdl in models:
+        mdl.to(DEVICE)
         mdl.eval()
         mu_m = {v: np.zeros(N, dtype=np.float32) for v in CONT_VARS}
         sg_m = {v: np.zeros(N, dtype=np.float32) for v in CONT_VARS}
-        for s0 in range(0, N, 4096):
-            e0 = min(N, s0 + 4096)
-            batch = _slice_batch(ds, idx[s0:e0], drop_aifs_prob=0.0)
+        for s0 in range(0, N, bs_inf):
+            e0 = min(N, s0 + bs_inf)
+            batch = _to_device(_slice_batch(ds, idx[s0:e0], drop_aifs_prob=0.0))
             o = mdl(batch, bank=bank)
-            res["rain_mean_mm"][s0:e0] += o["rain_mean_mm"].numpy() / M
-            res["rain_quantiles_mm"][s0:e0] += o["rain_quantiles_mm"].numpy() / M
-            res["rain_probs"][s0:e0] += o["rain_probs"].numpy() / M
+            res["rain_mean_mm"][s0:e0] += o["rain_mean_mm"].detach().cpu().numpy() / M
+            res["rain_quantiles_mm"][s0:e0] += o["rain_quantiles_mm"].detach().cpu().numpy() / M
+            res["rain_probs"][s0:e0] += o["rain_probs"].detach().cpu().numpy() / M
             for v in CONT_VARS:
-                mu_m[v][s0:e0] = o[f"{v}_mu"].numpy()
-                sg_m[v][s0:e0] = o[f"{v}_sigma"].numpy()
+                mu_m[v][s0:e0] = o[f"{v}_mu"].detach().cpu().numpy()
+                sg_m[v][s0:e0] = o[f"{v}_sigma"].detach().cpu().numpy()
+        mdl.to("cpu")
         for v in CONT_VARS:
             res[f"{v}_mu"] += mu_m[v] / M
             res[f"{v}_var"] += (sg_m[v] ** 2 + mu_m[v] ** 2) / M
@@ -995,17 +1047,32 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "--stage",
-        choices=["full", "ablations", "baselines", "blockcv", "rio4way", "report"],
+        choices=["full", "ablations", "baselines", "gbdt_oos", "blockcv", "rio4way", "phys_recovery", "report"],
         required=True,
     )
     ap.add_argument("--fold", type=int, default=-1, help="Optional single fold 0..3 for blockcv")
+    ap.add_argument("--scale-up", action="store_true", help="GPU A100 Scale-Up mode: hidden=256, 5 blocks, 5 seeds, full 544-mode FFT, decoupled Rio LoRA")
+    ap.add_argument("--adapt-rain", action="store_true", help="Also adapt rain head in Rio LoRA (default False = decoupled microclimate-only LoRA)")
     args = ap.parse_args()
 
     t_all = time.time()
-    cache_dir = OUT_DIR / "v8_cache"
-    cache_dir.mkdir(parents=True, exist_ok=True)
+    scale_up = bool(args.scale_up)
+    hidden = 256 if scale_up else 128
+    n_blocks = 5 if scale_up else 3
+    n_ep = 24 if scale_up else 14
+    bs = (4096 if DEVICE.type == "cuda" else 2048) if scale_up else 2048
+    lr = 2.0e-3 if scale_up else 2.5e-3
+    wd = 1.5e-3 if scale_up else 1e-3
+    phys_lr_m = 5.0 if scale_up else 1.0
+    seeds_full = (42, 137, 2026, 777, 999) if scale_up else (42, 137, 2026)
+    seeds_ab = (42, 137, 2026) if scale_up else (42, 137)
+    full_spec = scale_up
 
-    ds, bank = build_all_brazil_dataset()
+    cache_dir = OUT_DIR / ("v9_scale_cache" if scale_up else "v8_cache")
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    print(f"[BrasilCast-500] device={DEVICE} | scale_up={scale_up} | hidden={hidden}, blocks={n_blocks}, full_spectrum={full_spec}, cache={cache_dir.name}")
+
+    ds, bank = build_all_brazil_dataset(full_spectrum=full_spec)
     tdates = ds["target_dates"]
     tr_m = tdates <= "2026-04-17"
     va_m = (tdates >= "2026-05-02") & (tdates <= "2026-06-16")
@@ -1023,8 +1090,8 @@ def main() -> None:
                 ens_feat_dim=ds["ens_feats"].shape[1],
                 static_geo_dim=ds["static_geo"].shape[1],
                 regime_dim=ds["regime_feats"].shape[1],
-                hidden=kw.get("hidden", 128),
-                n_blocks=kw.get("n_blocks", 3),
+                hidden=kw.get("hidden", hidden),
+                n_blocks=kw.get("n_blocks", n_blocks),
                 use_physics=kw.get("use_physics", True),
                 use_terrain=kw.get("use_terrain", True),
             )
@@ -1037,17 +1104,19 @@ def main() -> None:
         return mdl
 
     if args.stage == "full":
-        print("\n================ STAGE 1: FULL ALL-BRAZIL BrasilCast-500 (3-SEED ENSEMBLE) ================")
+        print(f"\n================ STAGE 1: FULL ALL-BRAZIL BrasilCast-500 ({len(seeds_full)}-SEED ENSEMBLE) ================")
         full_models = []
-        for sd in (42, 137, 2026):
+        for sd in seeds_full:
             m = _load_or_train_seed(
                 cache_dir / f"full_seed_{sd}.pt",
-                use_physics=True, use_terrain=True, hidden=128, n_blocks=3,
-                epochs=14, batch_size=2048, lr=2.5e-3, wd=1e-3, seed=sd,
-                drop_aifs_prob=0.20, tag="BrasilCast500-Full",
+                use_physics=True, use_terrain=True, hidden=hidden, n_blocks=n_blocks,
+                epochs=n_ep, batch_size=bs, lr=lr, wd=wd, seed=sd,
+                drop_aifs_prob=0.20, physics_lr_mult=phys_lr_m, tag="BrasilCast500-Full",
             )
             full_models.append(m)
         torch.save([m.state_dict() for m in full_models], OUT_DIR / "brasilcast500_v8_full_3seed.pt")
+        meta = {"hidden": hidden, "n_blocks": n_blocks, "n_seeds": len(full_models), "full_spectrum": full_spec, "scale_up": scale_up, "n_train_rows": int(len(tr_idx)), "n_test_rows": int(len(te_idx))}
+        (OUT_DIR / "brasilcast500_v8_meta.json").write_text(json.dumps(meta, indent=2))
         learned = [m.physics_core.export_learned_physics() for m in full_models]
         (cache_dir / "learned_physics.json").write_text(json.dumps(learned, indent=2))
         print("\n[BrasilNH-Diff Learned Physical Constants (seed 42)]:")
@@ -1056,16 +1125,38 @@ def main() -> None:
         _save_pred(cache_dir / "pred_full.npz", pred_full)
         print(f"[STAGE full DONE] Saved pred_full.npz in {time.time()-t_all:.1f}s!")
 
+    elif args.stage == "phys_recovery":
+        print("\n================ PHYSICS PARAMETER-RECOVERY PROOF (WRONG LOW vs. WRONG HIGH INIT) ================")
+        rec = {}
+        for mode in ("low", "high"):
+            m_probe = BrasilCast500Net(ds["ens_feats"].shape[1], ds["static_geo"].shape[1], ds["regime_feats"].shape[1], hidden=128, n_blocks=3, use_physics=True, use_terrain=True)
+            m_probe.physics_core.reset_physics_init(mode)
+            init_p = m_probe.physics_core.export_learned_physics()
+            print(f"  [{mode.upper()} INIT]: BL={init_p['bl_pde']} | Orog2k={init_p['orog_2km']}")
+            m_rec = train_brasilcast(
+                ds, bank, tr_idx, va_idx,
+                use_physics=True, use_terrain=True, hidden=128, n_blocks=3,
+                epochs=8, batch_size=bs, lr=2.5e-3, wd=1e-3, seed=42,
+                drop_aifs_prob=0.10, physics_lr_mult=8.0, physics_init_mode=mode,
+                pretrain_physics_epochs=4, tag=f"PhysRec-{mode}",
+            )
+            fin_p = m_rec.physics_core.export_learned_physics()
+            print(f"  [{mode.upper()} RECOVERED]: BL={fin_p['bl_pde']} | Orog2k={fin_p['orog_2km']}")
+            rec[mode] = {"initial": init_p, "recovered": fin_p}
+        out_rec = OUT_DIR / "brasilcast500_v8_phys_recovery.json"
+        out_rec.write_text(json.dumps(rec, indent=2))
+        print(f"[STAGE phys_recovery DONE] Saved -> {out_rec} in {time.time()-t_all:.1f}s!")
+
     elif args.stage == "ablations":
         print("\n================ STAGE 2: DIFFERENTIABLE PHYSICS ABLATIONS (STATIC-DEM & NO-TERRAIN) ================")
         static_models = [
-            _load_or_train_seed(cache_dir / f"static_seed_{sd}.pt", use_physics=False, use_terrain=True, hidden=128, n_blocks=3, epochs=14, batch_size=2048, lr=2.5e-3, wd=1e-3, seed=sd, drop_aifs_prob=0.20, tag="Static-DEM")
-            for sd in (42, 137)
+            _load_or_train_seed(cache_dir / f"static_seed_{sd}.pt", use_physics=False, use_terrain=True, hidden=hidden, n_blocks=n_blocks, epochs=n_ep, batch_size=bs, lr=lr, wd=wd, seed=sd, drop_aifs_prob=0.20, tag="Static-DEM")
+            for sd in seeds_ab
         ]
         _save_pred(cache_dir / "pred_static.npz", infer_brasilcast(static_models, ds, bank, te_idx))
         noterr_models = [
-            _load_or_train_seed(cache_dir / f"noterr_seed_{sd}.pt", use_physics=False, use_terrain=False, hidden=128, n_blocks=3, epochs=14, batch_size=2048, lr=2.5e-3, wd=1e-3, seed=sd, drop_aifs_prob=0.20, tag="No-Terrain")
-            for sd in (42, 137)
+            _load_or_train_seed(cache_dir / f"noterr_seed_{sd}.pt", use_physics=False, use_terrain=False, hidden=hidden, n_blocks=n_blocks, epochs=n_ep, batch_size=bs, lr=lr, wd=wd, seed=sd, drop_aifs_prob=0.20, tag="No-Terrain")
+            for sd in seeds_ab
         ]
         _save_pred(cache_dir / "pred_noterr.npz", infer_brasilcast(noterr_models, ds, bank, te_idx))
         print(f"[STAGE ablations DONE] Saved pred_static.npz & pred_noterr.npz in {time.time()-t_all:.1f}s!")
@@ -1075,6 +1166,28 @@ def main() -> None:
         _save_pred(cache_dir / "pred_emos.npz", train_infer_emos(ds, tr_idx, va_idx, te_idx))
         _save_pred(cache_dir / "pred_gbdt.npz", train_infer_gbdt(ds, tr_idx, va_idx, te_idx))
         print(f"[STAGE baselines DONE] Saved pred_emos.npz & pred_gbdt.npz in {time.time()-t_all:.1f}s!")
+
+    elif args.stage == "gbdt_oos":
+        print("\n================ STAGE 3B: 4-FOLD STATE-DISJOINT UNSEEN-STATE GBDT BASELINE ================")
+        st_blocks_all = ds["station_blocks"][ds["st_idx"]]
+        te_blocks = ds["station_blocks"][te_st]
+        oos_gbdt = {
+            "rain_mean_mm": np.full(len(te_idx), np.nan, np.float32),
+            "rain_quantiles_mm": np.full((len(te_idx), 9), np.nan, np.float32),
+            "rain_probs": np.full((len(te_idx), 5), np.nan, np.float32),
+        }
+        for v in CONT_VARS:
+            oos_gbdt[f"{v}_mu"] = np.full(len(te_idx), np.nan, np.float32)
+            oos_gbdt[f"{v}_sigma"] = np.full(len(te_idx), np.nan, np.float32)
+        for fold in range(4):
+            tr_f = np.where(tr_m & (st_blocks_all != fold))[0]
+            va_f = np.where(va_m & (st_blocks_all != fold))[0]
+            te_f_local = np.where(te_blocks == fold)[0]
+            pf = train_infer_gbdt(ds, tr_f, va_f, te_idx[te_f_local])
+            for k in oos_gbdt:
+                oos_gbdt[k][te_f_local] = pf[k]
+        _save_pred(cache_dir / "pred_gbdt_oos.npz", oos_gbdt)
+        print(f"[STAGE gbdt_oos DONE] Saved pred_gbdt_oos.npz in {time.time()-t_all:.1f}s!")
 
     elif args.stage == "blockcv":
         print("\n================ STAGE 4: 4-FOLD STATE-DISJOINT CONTINENTAL BLOCK-SPATIAL CV ================")
@@ -1090,9 +1203,9 @@ def main() -> None:
             print(f"  [Block-CV Fold {fold}] Held-out UNSEEN states: {held_ufs} ({len(te_f_local):,} sealed test rows)...")
             mf = train_brasilcast(
                 ds, bank, tr_f, va_f,
-                use_physics=True, use_terrain=True, hidden=128, n_blocks=3,
-                epochs=13, batch_size=2048, lr=2.5e-3, wd=1e-3, seed=42 + fold,
-                drop_aifs_prob=0.20, tag=f"BlockCV-F{fold}",
+                use_physics=True, use_terrain=True, hidden=hidden, n_blocks=n_blocks,
+                epochs=max(13, n_ep - 4), batch_size=bs, lr=lr, wd=wd, seed=42 + fold,
+                drop_aifs_prob=0.20, physics_lr_mult=phys_lr_m, tag=f"BlockCV-F{fold}",
             )
             if fold == 0:
                 torch.save(mf.state_dict(), OUT_DIR / "brasilcast500_v8_zeroshot_noRJ.pt")
@@ -1102,7 +1215,7 @@ def main() -> None:
         print(f"[STAGE blockcv DONE] folds={folds} in {time.time()-t_all:.1f}s!")
 
     elif args.stage == "rio4way":
-        print("\n================ STAGE 5: RIO-ONLY SPECIALIST & RIO LoRA ADAPTER ================")
+        print("\n================ STAGE 5: RIO-ONLY SPECIALIST & DECOUPLED RIO LoRA ADAPTER ================")
         is_rj_row = ds["station_ufs"][ds["st_idx"]] == "RJ"
         tr_rj, va_rj = np.where(tr_m & is_rj_row)[0], np.where(va_m & is_rj_row)[0]
         print(f"  [Rio-Only Specialist] RJ-only ({len(tr_rj):,} train, {len(va_rj):,} val)...")
@@ -1114,8 +1227,13 @@ def main() -> None:
 
         sds = torch.load(OUT_DIR / "brasilcast500_v8_full_3seed.pt", map_location="cpu", weights_only=True)
         rio_adapt = [
-            train_brasilcast(ds, bank, tr_rj, va_rj, use_physics=True, use_terrain=True, hidden=128, n_blocks=3, epochs=14, batch_size=1024, lr=1.5e-3, wd=2e-3, seed=sd, init_state=sd_b, attach_adapter=True, drop_aifs_prob=0.0, tag="Rio-LoRA-Adapt")
-            for sd, sd_b in zip((42, 137), sds[:2])
+            train_brasilcast(
+                ds, bank, tr_rj, va_rj, use_physics=True, use_terrain=True,
+                hidden=hidden, n_blocks=n_blocks, epochs=16, batch_size=1024, lr=1.5e-3, wd=2e-3,
+                seed=sd, init_state=sd_b, attach_adapter=True, adapt_rain=args.adapt_rain,
+                drop_aifs_prob=0.0, tag="Rio-LoRA-Decoupled" if not args.adapt_rain else "Rio-LoRA-All",
+            )
+            for sd, sd_b in zip(seeds_ab, sds[: len(seeds_ab)])
         ]
         torch.save([m.state_dict() for m in rio_adapt], OUT_DIR / "brasilcast500_v8_rio_adapter.pt")
         _save_pred(cache_dir / "pred_rio_adapt.npz", infer_brasilcast(rio_adapt, ds, bank, te_idx))

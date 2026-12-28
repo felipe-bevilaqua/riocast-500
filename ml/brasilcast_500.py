@@ -242,17 +242,21 @@ class BrasilCast500Net(nn.Module):
             nn.init.zeros_(lyr.weight)
             nn.init.zeros_(lyr.bias)
 
-    def attach_regional_adapter(self, rank: int = 8) -> None:
-        """Freeze foundation backbone & physics core and attach a lightweight RegionalLoRAAdapter + fine calibration."""
+    def attach_regional_adapter(self, rank: int = 8, adapt_rain: bool = False) -> None:
+        """Freeze foundation backbone & physics core and attach a lightweight RegionalLoRAAdapter.
+        By default (adapt_rain=False), decouples the heads so the continental precipitation head
+        stays frozen (preserving multi-biome storm diversity) while the regional adapter sharpens
+        Tmax, Tmin, Td2m, U10, and V10!"""
+        self.adapt_rain = bool(adapt_rain)
         for p in self.parameters():
             p.requires_grad_(False)
         self.adapter = RegionalLoRAAdapter(self.hidden, rank=rank)
-        # Allow adapter + final residual calibration heads (very low capacity) to adapt cleanly
         for p in self.adapter.parameters():
             p.requires_grad_(True)
-        for lyr in [self.rain_mean_res, self.rain_lin_gain, self.rain_q_head[-1], self.rain_p_head[-1]]:
-            for p in lyr.parameters():
-                p.requires_grad_(True)
+        if self.adapt_rain:
+            for lyr in [self.rain_mean_res, self.rain_lin_gain, self.rain_q_head[-1], self.rain_p_head[-1]]:
+                for p in lyr.parameters():
+                    p.requires_grad_(True)
         for v in CONT_VARS:
             for p in self.cont_delta_head[v].parameters():
                 p.requires_grad_(True)
@@ -323,21 +327,22 @@ class BrasilCast500Net(nn.Module):
 
         # 3. Unified Shared FiLM Backbone
         x_in = torch.cat([batch["ens_feats"], static_geo, phys_vec, lead_emb], dim=-1)
-        h = self.in_proj(x_in)
+        h_base = self.in_proj(x_in)
         for blk in self.blocks:
-            h = blk(h, cond)
-        if self.adapter is not None:
-            h = self.adapter(h)
+            h_base = blk(h_base, cond)
+        h_cont = self.adapter(h_base) if self.adapter is not None else h_base
+        h_rain = h_cont if (self.adapter is not None and getattr(self, "adapt_rain", False)) else h_base
 
         # ---- PRECIPITATION PROBABILISTIC HEAD ----
         # rain_base_cands: (B, 4) = [IFS_mean, IFS_q50, IFS_q75, AIFS_rain]
         # rain_cands_av:   (B, 4) availability mask (AIFS can be 0 when evaluating 2022 WB2 FGN/IFS!)
         r_cands = batch["rain_cands"].clamp_min(0.0)
         r_av = batch["rain_cands_av"]
-        rg_lg = self.rain_gate_base.unsqueeze(0) + 1.4 * torch.tanh(self.rain_gate_head(h) / 1.4)
+        rg_lg = self.rain_gate_base.unsqueeze(0) + 1.4 * torch.tanh(self.rain_gate_head(h_rain) / 1.4)
         rg_lg = rg_lg.masked_fill(r_av < 0.5, -1e4)
         rg_w = F.softmax(rg_lg, dim=-1)
         r_blend = (rg_w * r_cands).sum(dim=-1, keepdim=True)
+        h = h_rain
 
         # Direct physical spectral orographic rain injection (gated by humidity & backbone context!)
         orog_w = 0.35 * torch.sigmoid(self.rain_orog_gain(h) - 1.5)
@@ -389,6 +394,7 @@ class BrasilCast500Net(nn.Module):
         }
 
         # ---- COUPLED MULTI-VARIABLE ATMOSPHERIC HEADS (Tmax, Tmin, Td2m, U10, V10) ----
+        h = h_cont
         raw_mu: dict[str, torch.Tensor] = {}
         for v in CONT_VARS:
             cands = batch[f"{v}_cands"]      # (B, 2): [IFS_ENS_mean, AIFS_val]

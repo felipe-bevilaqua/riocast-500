@@ -50,18 +50,24 @@ from physics.brasil_nh_diff import StationPhysicsBank
 torch.set_num_threads(4)
 
 
-def _load_frozen_brasilcast(ens_dim: int = 42, geo_dim: int = 10, reg_dim: int = 10) -> list[BrasilCast500Net]:
+def _load_frozen_brasilcast(ens_dim: int = 42, geo_dim: int = 10, reg_dim: int = 10) -> tuple[list[BrasilCast500Net], bool]:
+    meta_p = OUT_DIR / "brasilcast500_v8_meta.json"
+    meta = json.loads(meta_p.read_text()) if meta_p.exists() else {}
+    hidden = int(meta.get("hidden", 128))
+    n_blocks = int(meta.get("n_blocks", 3))
+    full_spec = bool(meta.get("full_spectrum", False))
     sds = torch.load(OUT_DIR / "brasilcast500_v8_full_3seed.pt", map_location="cpu", weights_only=True)
     models = []
     for sd in sds:
-        m = BrasilCast500Net(ens_feat_dim=ens_dim, static_geo_dim=geo_dim, regime_dim=reg_dim, hidden=128, n_blocks=3, use_physics=True, use_terrain=True)
+        m = BrasilCast500Net(ens_feat_dim=ens_dim, static_geo_dim=geo_dim, regime_dim=reg_dim, hidden=hidden, n_blocks=n_blocks, use_physics=True, use_terrain=True)
         m.load_state_dict(sd)
         m.eval()
         models.append(m)
-    return models
+    print(f"[Cross-Era] Loaded {len(models)}-seed BrasilCast-500 (hidden={hidden}, blocks={n_blocks}, full_spectrum={full_spec})")
+    return models, full_spec
 
 
-def _build_bank_and_geo(p_dict: dict, mask: np.ndarray | None = None):
+def _build_bank_and_geo(p_dict: dict, mask: np.ndarray | None = None, full_spectrum: bool = False):
     def _sel(k):
         a = p_dict[k].astype(np.float32)
         return a if mask is None else a[mask]
@@ -78,6 +84,7 @@ def _build_bank_and_geo(p_dict: dict, mask: np.ndarray | None = None):
         torch.from_numpy(h_500m), torch.from_numpy(w_500m),
         torch.from_numpy(h_2km), torch.from_numpy(w_2km),
         torch.from_numpy(h_center), torch.from_numpy(h_nwp), torch.from_numpy(prom_4km),
+        full_spectrum=full_spectrum,
     )
     geo = np.stack([
         np.clip((h_center - h_nwp) / 400.0, -3.0, 3.0),
@@ -92,7 +99,7 @@ def _build_bank_and_geo(p_dict: dict, mask: np.ndarray | None = None):
     return bank, geo, h_nwp, wfrac_10km, h_center
 
 
-def eval_may2024_rs_flood(models: list[BrasilCast500Net]) -> dict:
+def eval_may2024_rs_flood(models: list[BrasilCast500Net], full_spectrum: bool = False) -> dict:
     """Exp 5A: Zero-shot May 2024 Rio Grande do Sul Catastrophic Flood (RS/SC/PR INMET vs 51-mem IFS ENS & AIFS)."""
     print("\n================ EXP 5A: MAY 2024 RS CATASTROPHIC FLOOD (ZERO-SHOT, 51-MEM IFS ENS + AIFS) ================")
     br24 = dict(np.load(DATA_DIR / "inmet_all_brazil_may2024.npz", allow_pickle=True))
@@ -101,7 +108,7 @@ def eval_may2024_rs_flood(models: list[BrasilCast500Net]) -> dict:
     ifs51 = dict(np.load(DATA_DIR / "ifs_ens51_rs_may2024.npz", allow_pickle=True))
 
     rs_m = np.isin(br24["ufs"], ["RS", "SC", "PR"])
-    bank, static_geo_st, h_nwp, wfrac_10km, h_center = _build_bank_and_geo(p24, rs_m)
+    bank, static_geo_st, h_nwp, wfrac_10km, h_center = _build_bank_and_geo(p24, rs_m, full_spectrum=full_spectrum)
     lats = br24["lats"][rs_m].astype(np.float32)
     ufs = br24["ufs"][rs_m]
     sin_lat, cos_lat = np.sin(np.radians(lats)), np.cos(np.radians(lats))
@@ -307,7 +314,7 @@ def eval_may2024_rs_flood(models: list[BrasilCast500Net]) -> dict:
     return out
 
 
-def eval_wb2_2022_fgn_vs_ifs(models: list[BrasilCast500Net]) -> dict:
+def eval_wb2_2022_fgn_vs_ifs(models: list[BrasilCast500Net], full_spectrum: bool = False) -> dict:
     """Exp 5B: Zero-shot Full-Year 2022 Cross-Era Audit across ALL ~503 Brazilian INMET stations vs.
     Google DeepMind 64-Member WeatherNext 2 (FGN) & 50-Member ECMWF IFS ENS!"""
     wb_path = DATA_DIR / "wb2_2022_fgn64_ifs50_brazil.npz"
@@ -320,7 +327,7 @@ def eval_wb2_2022_fgn_vs_ifs(models: list[BrasilCast500Net]) -> dict:
     p22 = dict(np.load(DATA_DIR / "brasil_2022_500m_patches.npz"))
     wb = dict(np.load(wb_path, allow_pickle=True))
 
-    bank, static_geo_st, h_nwp, wfrac_10km, h_center = _build_bank_and_geo(p22)
+    bank, static_geo_st, h_nwp, wfrac_10km, h_center = _build_bank_and_geo(p22, full_spectrum=full_spectrum)
     lats = br22["lats"].astype(np.float32)
     biomes = br22["biomes"]
     sin_lat, cos_lat = np.sin(np.radians(lats)), np.cos(np.radians(lats))
@@ -502,10 +509,10 @@ def eval_wb2_2022_fgn_vs_ifs(models: list[BrasilCast500Net]) -> dict:
 
 
 def main() -> None:
-    models = _load_frozen_brasilcast()
+    models, full_spec = _load_frozen_brasilcast()
     res = {
-        "exp5a_may2024_rs_flood": eval_may2024_rs_flood(models),
-        "exp5b_wb2_2022_fgn64_vs_ifs50": eval_wb2_2022_fgn_vs_ifs(models),
+        "exp5a_may2024_rs_flood": eval_may2024_rs_flood(models, full_spectrum=full_spec),
+        "exp5b_wb2_2022_fgn64_vs_ifs50": eval_wb2_2022_fgn_vs_ifs(models, full_spectrum=full_spec),
     }
     outp = OUT_DIR / "brasilcast500_v8_cross_era.json"
     outp.write_text(json.dumps(res, indent=2))

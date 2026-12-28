@@ -167,10 +167,15 @@ def stream_aifs_stations(
     bbox_pad: float = 0.75,
     max_seconds: float = 460.0,
 ) -> bool:
-    """Resumable, checkpointed AIFS streamer. Returns True when 100% complete, False if partial checkpoint saved."""
+    """Resumable, checkpointed AIFS streamer. Automatically reuses already-downloaded dates when expanding step_days."""
     if out_path.exists():
-        print(f"[AIFS] COMPLETE (cached {out_path.name})")
-        return True
+        ex_z = np.load(out_path, allow_pickle=True)
+        ex_dates = [str(d) for d in ex_z["init_dates"]]
+        if len(ex_dates) >= len(init_dates) and set(init_dates).issubset(set(ex_dates)):
+            print(f"[AIFS] COMPLETE (cached {out_path.name} with {len(ex_dates)} dates)")
+            return True
+    else:
+        ex_z = None
 
     t0 = time.time()
     ds = xr.open_zarr(AIFS_URL)
@@ -192,6 +197,18 @@ def stream_aifs_stations(
     ]
     buf = {k: np.full((T, L, S), np.nan, dtype=np.float32) for k in out_keys}
     done_mask = np.zeros(T, dtype=bool)
+    if ex_z is not None and ex_z["rain_mm"].shape[-1] == S:
+        d_to_ti = {d: i for i, d in enumerate(init_dates)}
+        reused = 0
+        for oi, d_str in enumerate([str(d) for d in ex_z["init_dates"]]):
+            if d_str in d_to_ti:
+                ni = d_to_ti[d_str]
+                for k in out_keys:
+                    if k in ex_z:
+                        buf[k][ni] = ex_z[k][oi].astype(np.float32)
+                done_mask[ni] = True
+                reused += 1
+        print(f"[AIFS] Seeded {reused}/{T} existing dates from {out_path.name}")
     ckpt = out_path.with_suffix(".partial.npz")
     if ckpt.exists():
         ck = np.load(ckpt)
@@ -263,10 +280,15 @@ def stream_ifs_ens_51_stations(
     bbox_pad: float = 0.75,
     max_seconds: float = 460.0,
 ) -> bool:
-    """Resumable, checkpointed 51-member ECMWF IFS ENS streamer."""
+    """Resumable, checkpointed 51-member ECMWF IFS ENS streamer. Reuses existing dates when expanding step_days."""
     if out_path.exists():
-        print(f"[IFS-ENS-51] COMPLETE (cached {out_path.name})")
-        return True
+        ex_z = np.load(out_path, allow_pickle=True)
+        ex_dates = [str(d) for d in ex_z["init_dates"]]
+        if len(ex_dates) >= len(init_dates) and set(init_dates).issubset(set(ex_dates)):
+            print(f"[IFS-ENS-51] COMPLETE (cached {out_path.name} with {len(ex_dates)} dates)")
+            return True
+    else:
+        ex_z = None
 
     t0 = time.time()
     ds = xr.open_zarr(IFS_ENS_URL)
@@ -284,6 +306,18 @@ def stream_ifs_ens_51_stations(
     ens_keys = ["rain_mm", "tmax_c", "tmin_c", "td2m_c", "u10_ms", "v10_ms"]
     buf = {k: np.full((T, L, M, S), np.nan, dtype=np.float16) for k in ens_keys}
     done_mask = np.zeros(T, dtype=bool)
+    if ex_z is not None and ex_z["rain_mm"].shape[-1] == S:
+        d_to_ti = {d: i for i, d in enumerate(init_dates)}
+        reused = 0
+        for oi, d_str in enumerate([str(d) for d in ex_z["init_dates"]]):
+            if d_str in d_to_ti:
+                ni = d_to_ti[d_str]
+                for k in ens_keys:
+                    if k in ex_z:
+                        buf[k][ni] = ex_z[k][oi].astype(np.float16)
+                done_mask[ni] = True
+                reused += 1
+        print(f"[IFS-ENS-51] Seeded {reused}/{T} existing dates from {out_path.name}")
     ckpt = out_path.with_suffix(".partial.npz")
     if ckpt.exists():
         ck = np.load(ckpt)
