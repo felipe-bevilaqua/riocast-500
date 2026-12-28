@@ -491,10 +491,10 @@ def render_fig4() -> None:
     gx, gy = np.meshgrid(lons[::step], lats[::step])
     qu = ax_f.quiver(
         gx, gy, bc_u10[::step, ::step], bc_v10[::step, ::step],
-        color="white", scale=26.0, width=0.0038, headwidth=3.5, headlength=4.0,
-        headaxislength=3.5, alpha=0.90, zorder=4,
+        color="white", pivot="mid", scale=52.0, width=0.0042, headwidth=3.8, headlength=4.2,
+        headaxislength=3.6, alpha=0.92, zorder=4,
     )
-    qu.set_path_effects([pe.withStroke(linewidth=0.95, foreground="#0F172A", alpha=0.55)])
+    qu.set_path_effects([pe.withStroke(linewidth=0.90, foreground="#0F172A", alpha=0.68)])
     ax_f.add_patch(plt.Rectangle(
         (z_extent[0], z_extent[2]), z_extent[1] - z_extent[0], z_extent[3] - z_extent[2],
         facecolor="none", edgecolor="#FF2A4B", lw=1.25, ls="--", zorder=7,
@@ -512,17 +512,17 @@ def render_fig4() -> None:
         (pill_x0, pill_y0), pill_w, pill_h,
         facecolor="#1C2532", alpha=0.92, edgecolor="white", lw=0.35, zorder=8,
     ))
-    ref_len_deg = (2.0 / 26.0) * (extent[1] - extent[0])
+    ref_len_deg = (3.0 / 52.0) * (extent[1] - extent[0])
     rx0 = pill_x0 + 0.5 * (pill_w - ref_len_deg)
     ry0 = pill_y0 + 0.020
     ax_f.annotate(
         "", xy=(rx0 + ref_len_deg, ry0), xytext=(rx0, ry0),
-        arrowprops=dict(arrowstyle="-|>,head_length=0.32,head_width=0.20",
-                        color="white", lw=1.0),
+        arrowprops=dict(arrowstyle="-|>,head_length=0.34,head_width=0.22",
+                        color="white", lw=1.1, shrinkA=0, shrinkB=0),
         zorder=9,
     )
     ax_f.text(
-        pill_x0 + 0.5 * pill_w, pill_y0 + 0.036, "2 m s$^{-1}$",
+        pill_x0 + 0.5 * pill_w, pill_y0 + 0.036, "3 m s$^{-1}$",
         ha="center", va="bottom", fontsize=4.7, fontweight="bold", color="white", zorder=9,
     )
     panel_label(ax_f, "f", x=-0.08, y=1.03)
@@ -631,14 +631,14 @@ def render_fig4() -> None:
     for ye in y_edges:
         ax_h.axhline(ye, color="white", lw=0.28, alpha=0.45, zorder=2)
 
-    # Clean, non-crowded step=1 wind vectors centered inside EVERY 500 m cell!
+    # Clean, non-crowded step=1 wind vectors sized to fit strictly inside EVERY 500 m cell!
     zgx, zgy = np.meshgrid(z_lons, z_lats)
     qu_h = ax_h.quiver(
         zgx, zgy, z_bc_u, z_bc_v,
-        color="white", pivot="mid", scale=50.0, width=0.0026,
-        headwidth=3.2, headlength=3.6, headaxislength=3.2, alpha=0.96, zorder=5,
+        color="white", pivot="mid", scale=74.0, width=0.0044,
+        headwidth=3.8, headlength=4.0, headaxislength=3.5, alpha=0.96, zorder=5,
     )
-    qu_h.set_path_effects([pe.withStroke(linewidth=0.95, foreground="#0F172A", alpha=0.82)])
+    qu_h.set_path_effects([pe.withStroke(linewidth=0.95, foreground="#0F172A", alpha=0.85)])
 
     ax_h.contour(z_lons, z_lats, z_land, levels=[0.5], colors=["#0F172A"], linewidths=0.80, zorder=4)
     ax_h.contour(z_lons, z_lats, z_elev, levels=[200.0, 400.0, 600.0],
