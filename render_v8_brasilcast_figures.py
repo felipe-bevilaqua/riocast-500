@@ -16,6 +16,7 @@ BrasilCast-500 v8 — Nature-Grade Publication Figures (Figures 8, 9, and 10):
 """
 
 from __future__ import annotations
+import argparse
 import json
 import shutil
 from pathlib import Path
@@ -54,18 +55,19 @@ plt.rcParams.update({
 })
 
 
-def _save_fig(fig: plt.Figure, fname: str) -> None:
-    p_doc = FIG_DIR / fname
-    p_out = OUT_DIR / fname
+def _save_fig(fig: plt.Figure, fname: str, out_dir: Path = OUT_DIR, prefix: str = "") -> None:
+    full_name = f"{prefix}{fname}"
+    p_doc = FIG_DIR / full_name
+    p_out = out_dir / full_name
     fig.savefig(p_doc, dpi=220, bbox_inches="tight", facecolor="white")
     shutil.copy2(p_doc, p_out)
     if ART_DIR.exists():
-        shutil.copy2(p_doc, ART_DIR / fname)
+        shutil.copy2(p_doc, ART_DIR / full_name)
     plt.close(fig)
-    print(f"[FIG] Saved {fname} -> docs/figures, outputs, and artifact dir!")
+    print(f"[FIG] Saved {full_name} -> docs/figures, {out_dir.name}, and artifact dir!")
 
 
-def render_fig8_continental(rep: dict) -> None:
+def render_fig8_continental(rep: dict, out_dir: Path = OUT_DIR, prefix: str = "", version_label: str = "BrasilCast-500 v8") -> None:
     br = dict(np.load(DATA_DIR / "inmet_all_brazil_18m.npz", allow_pickle=True))
     g_rio = dict(np.load(DATA_DIR / "rio_unified_point_gauges.npz", allow_pickle=True))
     in_d = g_rio["in_domain"].astype(bool)
@@ -139,14 +141,14 @@ def render_fig8_continental(rep: dict) -> None:
     for i in range(len(var_specs)):
         g_oos = all_gains["BrasilCast500_DoubleOOS_UnseenStates"][i]
         g_ful = all_gains["BrasilCast500_Full"][i]
-        ax.text(x[i] + 1.0 * w, max(g_oos, g_ful) + 1.1, f"+{g_oos:.1f}%", ha="center", va="bottom", fontsize=7.3, fontweight="bold", color=C_ADAPT)
+        ax.text(x[i] + 1.0 * w, max(g_oos, g_ful) + 1.2, f"+{g_oos:.1f}%", ha="center", va="bottom", fontsize=7.3, fontweight="bold", color=C_ADAPT)
     ax.axhline(0.0, color=C_IFS, linewidth=1.4, linestyle="--", label="51-Mem ECMWF IFS ENS (0% ref)")
     ax.set_xticks(x); ax.set_xticklabels([v[0] for v in var_specs], fontweight="bold")
     ax.set_ylabel("CRPS Reduction vs. 51-Mem IFS ENS (%)")
-    ax.set_ylim(-2.0, 52.0)
+    ax.set_ylim(-2.0, 62.0)
     ax.set_title("b  6-of-6 Sweep Under Unseen-State Spatial CV (vs. 51-Mem IFS ENS)")
     ax.grid(axis="y", linestyle=":", alpha=0.4)
-    ax.legend(loc="upper left", fontsize=7.2, frameon=True, framealpha=0.92, ncol=2)
+    ax.legend(loc="upper left", fontsize=7.1, frameon=True, framealpha=0.94, ncol=2)
 
     # Panel C: Lead-Time Skill Curve (Days 1 .. 14) for Rain & Tmax CRPS
     ax = fig.add_subplot(gs[1, 0])
@@ -201,14 +203,14 @@ def render_fig8_continental(rep: dict) -> None:
     ax.legend(loc="upper center", fontsize=7.2, frameon=True, framealpha=0.92, ncol=2)
 
     fig.suptitle(
-        f"BrasilCast-500 v8: Continental All-Brazil Verification ({rep['meta']['n_stations_total']} Stations, "
-        f"{rep['meta']['n_states']} States, 6 Biomes, 173 Sealed Days, Leads 1–14 d)",
-        fontsize=12.5, fontweight="bold", y=0.985,
+        f"{version_label}: Continental All-Brazil Verification ({rep['meta']['n_stations_total']} Stations, "
+        f"{rep['meta']['n_states']} States, 6 Biomes, {rep['meta']['n_sealed_test_rows']:,} Sealed Rows, Leads 1–14 d)",
+        fontsize=12.2, fontweight="bold", y=0.985,
     )
-    _save_fig(fig, "nature_fig8_brasilcast500_continental.png")
+    _save_fig(fig, "nature_fig8_brasilcast500_continental.png", out_dir=out_dir, prefix=prefix)
 
 
-def render_fig9_physics_and_rio4way(rep: dict, nowcast_v8: dict | None) -> None:
+def render_fig9_physics_and_rio4way(rep: dict, nowcast_v8: dict | None, out_dir: Path = OUT_DIR, prefix: str = "", version_label: str = "BrasilCast-500 v8") -> None:
     by_el = rep["exp1_2_all_brazil_and_physics"]["by_elevation"]
     lp = rep["exp1_2_all_brazil_and_physics"]["learned_physics"][0]
     r4 = rep["exp4_rio_4way_generalist_vs_specialist"]
@@ -293,7 +295,8 @@ def render_fig9_physics_and_rio4way(rep: dict, nowcast_v8: dict | None) -> None:
         r2_c = json.loads((OUT_DIR / "reviewer2_task_c_pysteps.json").read_text()) if (OUT_DIR / "reviewer2_task_c_pysteps.json").exists() else {}
         g_v8 = nowcast_v8["gridded_4_sealed_storms_n960"]
         pt_v8 = nowcast_v8["raw_119_gauges_external_audit"]
-        nc_names = ["IFS\n0.25°", "AIFS\n0.25°", "Stoch.\nPySTEPS", "RioDiff\nv4", "BrasilCast\nv8 Flow"]
+        flow_tag = "BrasilCast\nv9 Flow" if "v9" in version_label else "BrasilCast\nv8 Flow"
+        nc_names = ["IFS\n0.25°", "AIFS\n0.25°", "Stoch.\nPySTEPS", "RioDiff\nv4", flow_tag]
         # Gridded CRPS & Raw 79,452 Gauge-Hour CRPS side by side
         g_crps = [
             1.132, 1.076,
@@ -324,13 +327,13 @@ def render_fig9_physics_and_rio4way(rep: dict, nowcast_v8: dict | None) -> None:
         ax.text(0.5, 0.5, "Nowcast v8 pending", ha="center", va="center")
 
     fig.suptitle(
-        "BrasilCast-500 v8: Differentiable 500 m Physics Proof, 4-Way Generalist vs. Specialist Ablation & Unified 0–6 h Flow-Matching",
-        fontsize=12.0, fontweight="bold", y=0.985,
+        f"{version_label}: Differentiable 500 m Physics Proof, 4-Way Generalist vs. Specialist Ablation & Unified 0–6 h Flow-Matching",
+        fontsize=11.6, fontweight="bold", y=0.985,
     )
-    _save_fig(fig, "nature_fig9_diffphys_and_rio4way.png")
+    _save_fig(fig, "nature_fig9_diffphys_and_rio4way.png", out_dir=out_dir, prefix=prefix)
 
 
-def render_fig10_cross_era(xera: dict) -> None:
+def render_fig10_cross_era(xera: dict, out_dir: Path = OUT_DIR, prefix: str = "", version_label: str = "BrasilCast-500 v8") -> None:
     fig = plt.figure(figsize=(15.0, 5.8), facecolor="white")
     gs = GridSpec(1, 2, figure=fig, wspace=0.25)
 
@@ -383,21 +386,28 @@ def render_fig10_cross_era(xera: dict) -> None:
         ax.text(0.5, 0.5, "WB2 2022 pending", ha="center", va="center")
 
     fig.suptitle(
-        "BrasilCast-500 v8: Zero-Shot Cross-Era Generalization Against Global World Champions (May 2024 RS Flood & 2022 WeatherBench 2)",
-        fontsize=11.8, fontweight="bold", y=1.01,
+        f"{version_label}: Zero-Shot Cross-Era Generalization Against Global World Champions (May 2024 RS Flood & 2022 WeatherBench 2)",
+        fontsize=11.4, fontweight="bold", y=1.01,
     )
-    _save_fig(fig, "nature_fig10_world_champions_cross_era.png")
+    _save_fig(fig, "nature_fig10_world_champions_cross_era.png", out_dir=out_dir, prefix=prefix)
 
 
 def main() -> None:
-    rep = json.loads((OUT_DIR / "brasilcast500_v8_nature.json").read_text())
-    nc_path = OUT_DIR / "brasilcast500_v8_nowcast_flow.json"
+    p = argparse.ArgumentParser()
+    p.add_argument("--in-dir", type=str, default=str(OUT_DIR), help="Directory containing brasilcast500_v8_*.json")
+    p.add_argument("--prefix", type=str, default="", help="Filename prefix (e.g. 'v9_scaleup_')")
+    p.add_argument("--version-label", type=str, default="BrasilCast-500 v8", help="Title prefix for figures")
+    args = p.parse_args()
+
+    in_dir = Path(args.in_dir)
+    rep = json.loads((in_dir / "brasilcast500_v8_nature.json").read_text())
+    nc_path = in_dir / "brasilcast500_v8_nowcast_flow.json"
     nc = json.loads(nc_path.read_text()) if nc_path.exists() else None
-    render_fig8_continental(rep)
-    render_fig9_physics_and_rio4way(rep, nc)
-    xe_path = OUT_DIR / "brasilcast500_v8_cross_era.json"
+    render_fig8_continental(rep, out_dir=in_dir, prefix=args.prefix, version_label=args.version_label)
+    render_fig9_physics_and_rio4way(rep, nc, out_dir=in_dir, prefix=args.prefix, version_label=args.version_label)
+    xe_path = in_dir / "brasilcast500_v8_cross_era.json"
     if xe_path.exists():
-        render_fig10_cross_era(json.loads(xe_path.read_text()))
+        render_fig10_cross_era(json.loads(xe_path.read_text()), out_dir=in_dir, prefix=args.prefix, version_label=args.version_label)
 
 
 if __name__ == "__main__":

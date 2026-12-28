@@ -1,0 +1,36 @@
+{
+  "architecture": "BrasilCast-500 v8 Continuous-Lead Spectral-PDE + 16-Member Correlated Rectified Flow-Matching",
+  "learned_spectral_pde_2d": {
+    "tau_c_s": 1689.5,
+    "tau_f_s": 1689.5,
+    "H_w_m": 2608.1,
+    "N_brunt_s1": 0.01202,
+    "cw_scale": 1.595
+  },
+  "val_ito_beta": 0.2,
+  "gridded_4_sealed_storms_n960": {
+    "crps": 0.6224983202473343,
+    "rain_mae": 0.7383305530030128,
+    "rain_rmse": 1.7071124877585764,
+    "spread_skill": 0.32089266993667487,
+    "csi_05": 0.4784834842390141,
+    "csi_20_member": 0.12654570614229144,
+    "fss_05_5km": 0.6640711731542737,
+    "fss_20_10km": 0.2600371178971287,
+    "fss_50_10km": 0.05031796528915918,
+    "bss_02": 0.22086406685942483,
+    "bss_05": 0.23448728591239953,
+    "bss_20": 0.06121366793032912
+  },
+  "raw_119_gauges_external_audit": {
+    "n_gauge_hours": 79452,
+    "crps_mmh": 0.9094,
+    "mae_mmh": 1.0474,
+    "bss_02": 0.0723,
+    "bss_20": 0.0377,
+    "bss_50": -0.0431
+  },
+  "psd_restoration_ratio_4km": 0.317,
+  "psd_stage1_ratio_4km": 0.027,
+  "runtime_sec": 216.4
+}
