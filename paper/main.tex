@@ -1,0 +1,421 @@
+% ============================================================================
+% BrasilCast-500 v9 — Revised Nature-Format Manuscript (Draft v2, Post-Review)
+% Compile: pdflatex main && bibtex main && pdflatex main && pdflatex main
+% ============================================================================
+\documentclass[9pt,twocolumn,a4paper]{extarticle}
+
+% ---- Margins & layout mimicking printed Nature Article ----
+\usepackage[a4paper,left=13.5mm,right=13.5mm,top=15.5mm,bottom=15.5mm,columnsep=4.8mm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+
+% ---- Fonts: Times serif body + Helvetica/Liberation Sans headings/captions ----
+\usepackage{newtxtext,newtxmath}
+\usepackage[scaled=0.90]{helvet}
+\usepackage{microtype}
+
+% ---- Math, tables, graphics, color ----
+\usepackage{amsmath,bm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage[table,dvipsnames]{xcolor}
+\usepackage{enumitem}
+
+% ---- Nature-style colors ----
+\definecolor{NatureRed}{HTML}{B31B1B}
+\definecolor{NatureBlue}{HTML}{00548A}
+\definecolor{NatureSlate}{HTML}{4A5568}
+\definecolor{RuleGrey}{HTML}{CBD5E0}
+
+% ---- Captions (sans-serif, bold "Fig. 1 | ..." prefix) ----
+\usepackage[font={sf,scriptsize},labelfont={bf,sf},justification=raggedright,singlelinecheck=false]{caption}
+\renewcommand{\figurename}{Fig.}
+\renewcommand{\tablename}{Table}
+\DeclareCaptionLabelSeparator{bar}{\,\textbar\,}
+\captionsetup{labelsep=bar}
+
+% ---- Section headings (sans-serif bold, unnumbered, tight Nature spacing) ----
+\usepackage{titlesec}
+\titleformat{\section}{\sffamily\bfseries\fontsize{9.3}{10.8}\selectfont\color{black}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{7.5pt plus 2pt minus 1pt}{2.2pt plus 0.5pt}
+\titleformat{\subsection}{\sffamily\bfseries\fontsize{7.9}{9.2}\selectfont\color{black}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{5pt plus 1.5pt minus 1pt}{1.3pt plus 0.5pt}
+
+% ---- Running headers & footers (headheight >= 15pt fixes fancyhdr warning) ----
+\usepackage{fancyhdr}
+\setlength{\headheight}{18pt}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{RuleGrey}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\sffamily\fontsize{6.5}{8}\selectfont\textbf{\color{NatureRed}ARTICLE}\,\textbar\,\color{NatureSlate}BrasilCast-500: differentiable sub-kilometre physics}
+\fancyhead[R]{\sffamily\fontsize{6.5}{8}\selectfont\color{NatureSlate}\thepage}
+\fancypagestyle{firstpage}{
+  \fancyhf{}
+  \renewcommand{\headrulewidth}{0pt}
+  \fancyfoot[C]{\sffamily\fontsize{6.4}{7.8}\selectfont\color{NatureSlate}Preprint manuscript in \textit{Nature} Article format (Revised Draft v2 following 3-reviewer peer review --- 28 December 2026)}
+}
+
+% ---- Bibliography: superscript numeric citations sorted & compressed ----
+\usepackage[super,sort&compress,comma]{natbib}
+\setlength{\bibsep}{1.1pt plus 0.2pt}
+\renewcommand{\bibfont}{\sffamily\fontsize{6.2}{7.4}\selectfont}
+\renewcommand{\refname}{References}
+
+% ---- Hyperlinks ----
+\usepackage[colorlinks=true,linkcolor=NatureBlue,citecolor=NatureBlue,urlcolor=NatureBlue]{hyperref}
+
+% ---- Float spacing ----
+\setlength{\textfloatsep}{7pt plus 1.5pt minus 1.5pt}
+\setlength{\dbltextfloatsep}{7.5pt plus 1.5pt minus 1.5pt}
+\setlength{\intextsep}{5.5pt plus 1.5pt minus 1.5pt}
+\setlength{\parindent}{9.5pt}
+\setlength{\parskip}{0pt}
+\renewcommand{\topfraction}{0.94}
+\renewcommand{\dbltopfraction}{0.94}
+\renewcommand{\textfraction}{0.06}
+
+% ---- Helper macros (plain Roman title case to preserve bold sans weight) ----
+\newcommand{\bc}{BrasilCast-500}
+\newcommand{\bnh}{BrasilNH-Diff}
+\newcommand{\unit}[1]{\,\mathrm{#1}}
+
+\begin{document}
+
+% ============================================================================
+% TITLE BLOCK & BOLD SUMMARY PARAGRAPH (~220 WORDS, AUTHENTIC NATURE STYLE)
+% ============================================================================
+\twocolumn[
+\begin{@twocolumnfalse}
+\thispagestyle{firstpage}
+{\color{NatureRed}\sffamily\bfseries\fontsize{7.5}{9}\selectfont ARTICLE}\hfill{\sffamily\fontsize{6.8}{8}\selectfont\color{NatureSlate}ATMOSPHERIC SCIENCE \textbar{} MACHINE LEARNING \textbar{} PREPRINT}\par\vspace{2pt}
+\noindent{\color{black}\rule{\textwidth}{1.0pt}}\par\vspace{5.5pt}
+
+{\sffamily\bfseries\fontsize{17.0}{19.8}\selectfont Differentiable sub-kilometre physics unlocks continental probabilistic weather forecasting across Brazil\par}
+\vspace{5pt}
+
+{\sffamily\fontsize{8.5}{10.5}\selectfont
+\textbf{Felipe Bevilaqua}\textsuperscript{1,$\boxtimes$}\par\vspace{2pt}
+\fontsize{7.0}{8.5}\selectfont\color{NatureSlate}
+\textsuperscript{1}Independent Atmospheric and Artificial Intelligence Research, Rio de Janeiro, Brazil.
+\textsuperscript{$\boxtimes$}e-mail: felipe.bevilaqua@riocast-500.org\par}
+\vspace{6pt}
+
+\noindent\begin{minipage}{\textwidth}
+\setlength{\leftskip}{0pt}\setlength{\rightskip}{0pt}
+{\sffamily\bfseries\fontsize{8.2}{10.2}\selectfont
+Global weather models---including the 51-member ECMWF IFS ENS, AIFS and Google DeepMind's 64-member WeatherNext 2 (FGN)---excel at $\sim$0.25$^\circ$ ($\sim$28$\unit{km}$) grid spacing\cite{bauer2015quiet,lam2023graphcast,bi2023pangu,lang2024aifs,kochkov2024neuralgcm,price2025gencast,alet2025fgn}. Yet steep coastal escarpments, urban microclimates and mountain valleys remain unresolved at that scale, leaving a systematic error gap against surface sensors\cite{prein2015convection,hersbach2020era5}. Here we embed a differentiable sub-kilometre physics layer (\bnh)---combining an analytical 544-mode two-dimensional Fourier Smith--Barstad mountain-wave solver with differentiable diagnostic boundary-layer parameterizations---inside a regime-conditioned probabilistic network (\bc). Trained solely on physical stations with zero reanalysis inputs, \bc\ downscales 1--14-day forecasts to 500$\unit{m}$ across 667 records (661 unique instruments), 26 federative units and six biomes. Across 288,940 sealed test rows (173 unseen days), \bc\ \texttt{v9} reduces IFS ENS Fair Continuous Ranked Probability Score (CRPS) by 16.7\% for rain (14.5\% paired daily mean), 26.0\% for maximum temperature, 32.6\% for minimum temperature, 21.8\% for dew point, 44.5\% for zonal wind and 36.9\% for meridional wind (42/42 variable--lead cells survive Benjamini--Hochberg false discovery rate $q \le 2.6 \times 10^{-3}$), extending skilful lead time by $\sim$6$\unit{d}$ and restoring spread--skill calibration (0.89--0.99 versus 0.56--0.73). Under four-fold unseen-state cross-validation, \bc\ wins five of six targets over gradient-boosted trees ($U_{10}$ tied) and improves all five continuous variables over a static-terrain ablation ($P < 10^{-10}$; continental daily rain neutral). Frozen 2025--2026 weights transfer zero-shot onto 2022 WeatherNext 2, lowering precipitation CRPS by 15.2--15.4\% and wind error by 36.1--36.2\% after just 11.2$\unit{min}$ of single-GPU training.\par}
+\end{minipage}
+\vspace{5pt}
+{\color{RuleGrey}\rule{\textwidth}{0.6pt}}
+\vspace{6pt}
+\end{@twocolumnfalse}
+]
+
+% ============================================================================
+% UNHEADED OPENING (AUTHENTIC NATURE INTRODUCTION STYLE)
+% ============================================================================
+Over the past decade, global medium-range weather prediction has accelerated through ensemble numerical weather prediction (NWP)\cite{bauer2015quiet} and data-driven foundation models such as FourCastNet\cite{pathak2022fourcastnet}, SFNO\cite{bonev2023sfno}, Pangu-Weather\cite{bi2023pangu}, GraphCast\cite{lam2023graphcast}, AIFS\cite{lang2024aifs}, GenCast\cite{price2025gencast}, Aardvark\cite{allen2025aardvark}, Aurora\cite{bodnar2025aurora} and Functional Generative Networks (FGN; WeatherNext 2)\cite{alet2025fgn}. Hybrid global frameworks such as NeuralGCM\cite{kochkov2024neuralgcm,yuval2026neuralgcmprecip} couple spectral primitive-equation dynamical cores to learned column parameterizations. Trained mainly on 0.25$^\circ$ ($\sim$28$\unit{km}$) ERA5 reanalysis\cite{hersbach2020era5}, these models now rival or outperform operational ensembles on upper-air fields at lower inference cost.
+
+Yet weather hazards driving flood fatalities, heatwaves, wind dispatch and crop losses unfold below 1$\unit{km}$\cite{prein2015convection,ravuri2021dgmr,zhang2023nowcastnet}. Along Brazil's Atlantic escarpment (Serra do Mar and Greater Rio de Janeiro), terrain climbs over 1,000$\unit{m}$ within 5$\unit{km}$ of the coast, triggering sharp orographic rainfall, sea breezes, Foehn warming, urban heat islands and katabatic drainage. Verified directly against physical sensors rather than gridded analyses, even finalized hindsight 0.25$^\circ$ ERA5 exhibits severe surface errors---a \emph{reanalysis resolution gap} (\textbf{Extended Data Fig.~\ref{edfig:era5}}). Against Greater Rio's 119 rain gauges (83.5 active gauges$\unit{d^{-1}}$) and six metropolitan INMET stations (5.3 stations$\unit{d^{-1}}$), earlier-generation zero-hindsight Day-1 500$\unit{m}$ models (RioPointOroNet and RioAtmos-14D) cut hindsight ERA5 pooled CRPS by 35.8\% for rain ($P = 1.0 \times 10^{-16}$), 24.1\% for $T_{\max}$, 48.2\% for $T_{\min}$, 55.9\% for $T_{\mathrm{d2m}}$ and 44.2\% for 10$\unit{m}$ vector wind RMSE. Because probabilistic CRPS rewards calibrated spread over deterministic fields, we also checked matched deterministic MAE: hindsight ERA5 slightly beats RioAtmos-14D on $T_{\max}$ MAE (0.985 versus 1.041$^\circ$C), while RioAtmos-14D still lowers MAE by 14.2\% for rain (3.576 versus 4.167$\unit{mm\,d^{-1}}$), 25.8\% for $T_{\min}$ (0.864 versus 1.164$^\circ$C) and 39.4\% for $T_{\mathrm{d2m}}$ (0.487 versus 0.803$^\circ$C).
+
+Bridging the $\sim$56$\times$ linear scale gap from 0.25$^\circ$ to 500$\unit{m}$ continentally poses a sharp trade-off. Convection-permitting NWP ensembles are prohibitively expensive at 14-day horizons over 8.5 million$\unit{km^2}$. Statistical post-processing---from ensemble model output statistics (EMOS)\cite{gneiting2005emos} and distributional regression networks\cite{rasp2018drn} to gradient-boosted decision trees (GBDT)---is inexpensive, but either lacks flow--terrain physics or memorizes station fingerprints. Generative regional downscalers such as CorrDiff\cite{mardani2025corrdiff} and StormCast\cite{pathak2024stormcast} synthesize realistic kilometre-scale fields, yet rely on multi-year regional NWP simulation archives and thousands of GPU-hours.
+
+Here we introduce \bc\ (\textbf{Fig.~\ref{fig:arch}a}), a unified continental differentiable-physics post-processor trained strictly on physical surface stations with zero reanalysis inputs and zero kilometre-scale NWP archives. Unlike full global dynamical cores such as NeuralGCM\cite{kochkov2024neuralgcm}, its embedded physics layer (\bnh) couples an analytical 544-mode two-dimensional Fourier Smith--Barstad linear mountain-wave solver\cite{smith2004orographic} at nested 2$\unit{km}$ and 500$\unit{m}$ grids with differentiable diagnostic boundary-layer parameterizations inside a regime-conditioned FiLM residual network\cite{perez2018film} (\textbf{Methods}). \bc\ trains in 11.2$\unit{min}$ on one NVIDIA A100 GPU, queries arbitrary 500$\unit{m}$ coordinates in seconds on CPU, generalizes to unseen Brazilian states and adapts locally via decoupled low-rank adapters\cite{hu2022lora}.
+
+% ---- FIGURE 1 ----
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1.pdf}
+  \caption{\textbf{Architecture of \bc\ and continental verification network.} \textbf{a}, End-to-end differentiable pipeline uniting coarse 0.25$^\circ$ operational ensemble inputs (ECMWF IFS ENS-51, AIFS or DeepMind FGN-64) and nested 500$\unit{m}$/2$\unit{km}$ elevation patches inside \bnh\ (Stage~1: analytical 544-mode 2D Fourier Smith--Barstad solver and differentiable diagnostic boundary-layer parameterizations), a five-block regime-conditioned FiLM backbone with continuous log-lead embedding (Stage~2), and coupled probabilistic heads for precipitation (physics-injected mean, nine monotone non-decreasing quantiles and five exceedance probabilities) and surface atmosphere (heteroscedastic Gaussian $\mu,\sigma$). Dashed teal path denotes the optional decoupled rank-8 LoRA adapter (\texttt{adapt\_rain=False}) freezing \bnh\ and continental precipitation. Bottom arrows indicate CRPS+Brier gradients propagating back solely to Stage~1 physics parameters and Stage~2 FiLM weights (not static DEM inputs). \textbf{b}, Verification network of 667 records (661 distinct physical instruments) across 26 federative units (25 states plus DF; RR absent) and six biomes: 548 INMET stations (circles by biome) and 119 Greater Rio gauges (triangles: 80 CEMADEN, 33 Alerta Rio, 6 overlapping INMET). Inset displays 500$\unit{m}$ Greater Rio terrain relief (2--1,298$\unit{m}$).}
+  \label{fig:arch}
+\end{figure*}
+
+% ============================================================================
+% SECTION 1: CONTINENTAL SKILL & SCALING
+% ============================================================================
+\section{Continental multi-variable skill and scaling}
+
+We assembled a strictly causal, zero-reanalysis dataset spanning 1 July 2025 to 20 December 2026 (INMET valid through 30 November 2026; Alerta Rio and CEMADEN archives extend to 25 December 2026) across 667 station records representing 661 unique physical instruments (\textbf{Fig.~\ref{fig:arch}b}): 548 INMET stations across 26 federative units (25 states plus DF; Roraima absent) and six biomes (Cerrado 170, Mata Atl\^antica 156, Pampa 85, Caatinga 68, Amaz\^onia 62, Pantanal 7; DEM elevations 2--1,716$\unit{m}$), plus 119 Greater Rio rain gauges (80 CEMADEN, 33 Alerta Rio, 6 overlapping INMET). Chronological training ($\le$17 April 2026), validation (2 May--16 June 2026) and sealed test ($\ge$1 July 2026) partitions are separated by 14-day purge gaps matching the maximum lead. This yields 173 sealed test days for rain (153 days with national INMET coverage plus 20 December Rio-only tail days) and 153 days for continuous variables. Scaling from the 10-day-cadence CPU baseline (\texttt{v8}: 56 initializations, 172,871 rows, 3 seeds, $h=128$, 3 blocks, 153 spectral modes) to the 5$\times$ A100 configuration (\texttt{v9}: 2-day cadence, 861,651 rows---489,061 train, 83,650 validation, 288,940 sealed test---5 seeds, $h=256$, 5 blocks, 544 exact modes) completed in 672.2$\unit{s}$ (11.2$\unit{min}$).
+
+% ---- MAIN TABLE 1 ----
+\begin{table*}[t]
+\centering
+\caption{\textbf{Continental All-Brazil multi-variable verification ($n = 288{,}940$ sealed test rows, leads 1--14 days).} Scores report strictly proper CRPS (lower is better; Fair CRPS\cite{ferro2014fair} for 51-member IFS ENS) and 10$\unit{m}$ vector wind RMSE (vRMSE). To eliminate basis mixing, \emph{all} parenthetical percentages beside pooled scores use pooled relative change vs.\ IFS ENS-51 (Formula~C: $100(\bar{s}_{\mathrm{BC}}-\bar{s}_{\mathrm{IFS}})/\bar{s}_{\mathrm{IFS}}$), whereas \emph{vs.\ Static} and \emph{vs.\ GBDT} report paired daily-mean relative change (Formula~A: $100\,\overline{\Delta_d}/\bar{s}_{\mathrm{base},d}$) with two-sided paired daily Wilcoxon signed-rank $P$-values, matching Figs.~\ref{fig:scorecard}a and~\ref{fig:physics}a,c. On rain, 20 Rio-only December tail days shift daily-weighted Formula~A ($-$14.5\%) vs.\ pooled Formula~C ($-$16.7\%). Bold marks the strictly superior score in each block; unseen-state $U_{10}$ is unbolded (statistical tie, $P = 0.78$). Seed counts: \bc\ \texttt{v9} full (5s), Static-DEM Only (3s), No-Terrain (3s), unseen-state CV (1s/fold), GBDT (1s, 150k train cap).}
+\label{tab:main}
+\sffamily\fontsize{6.2}{7.5}\selectfont
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabular}{@{}l rrrrrr r rrr@{}}
+\toprule
+ & \multicolumn{6}{c}{\textbf{Temporal holdout (all 667 records, 173 sealed days)}} & & \multicolumn{3}{c}{\textbf{4-fold unseen-state spatial CV}} \\
+\cmidrule(lr){2-7} \cmidrule(l){9-11}
+\textbf{Target} & AIFS & IFS ENS-51 & Linear & GBDT & Static-DEM & \textbf{\bc} & vs.\ Static & GBDT & \textbf{\bc} & vs.\ GBDT \\
+(units) & 0.25$^\circ$ & (Fair) & EMOS & (in-state) & Only (3s) & \textbf{\texttt{v9} (5s, full)} & (A, $P$-value) & (unseen) & \textbf{(unseen)} & (A, $P$-value) \\
+\midrule
+Rain ($\mathrm{mm\,d^{-1}}$) & 4.184 & 2.927 & 2.488 & 2.638 & \textbf{2.429} & 2.438 ($-$16.7\%) & $+$0.91\% (0.23) & 2.623 & \textbf{2.447} ($-$16.4\%) & $-$6.88\% ($4.5\times10^{-6}$) \\
+$T_{\max}$ ($^\circ$C) & 1.994 & 1.494 & 1.250 & 1.129 & 1.122 & \textbf{1.106} ($-$26.0\%) & $-$1.33\% ($1.1\times10^{-11}$) & 1.179 & \textbf{1.154} ($-$22.8\%) & $-$2.00\% ($8.8\times10^{-7}$) \\
+$T_{\min}$ ($^\circ$C) & 1.771 & 1.309 & 1.046 & 0.894 & 0.896 & \textbf{0.882} ($-$32.6\%) & $-$1.51\% ($2.1\times10^{-10}$) & 0.985 & \textbf{0.945} ($-$27.8\%) & $-$4.00\% ($1.9\times10^{-11}$) \\
+$T_{\mathrm{d2m}}$ ($^\circ$C) & 1.414 & 1.109 & 0.942 & \textbf{0.838} & 0.886 & 0.867 ($-$21.8\%) & $-$1.89\% ($5.2\times10^{-12}$) & 0.986 & \textbf{0.956} ($-$13.8\%) & $-$3.08\% ($2.7\times10^{-3}$) \\
+$U_{10}$ ($\mathrm{m\,s^{-1}}$) & 1.153 & 0.866 & 0.673 & \textbf{0.444} & 0.492 & 0.481 ($-$44.5\%) & $-$2.09\% ($1.6\times10^{-13}$) & 0.558 & 0.554 ($-$36.0\%) & $-$0.76\% (0.78) \\
+$V_{10}$ ($\mathrm{m\,s^{-1}}$) & 0.953 & 0.704 & 0.632 & \textbf{0.425} & 0.456 & 0.444 ($-$36.9\%) & $-$2.64\% ($2.9\times10^{-22}$) & 0.505 & \textbf{0.489} ($-$30.5\%) & $-$3.11\% ($2.7\times10^{-20}$) \\
+\addlinespace[2pt]
+Wind vRMSE ($\mathrm{m\,s^{-1}}$) & 2.040 & 1.915 & 1.741 & \textbf{1.249} & 1.353 & 1.331 ($-$30.5\%) & $-$1.63\% (---) & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% ---- FIGURE 2 ----
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2.pdf}
+  \caption{\textbf{Continental skill scorecard, lead-time retention, calibration and extremes (\bc\ \texttt{v9}).} \textbf{a}, Paired daily-mean CRPS change (Formula~A, \%) of \bc\ \texttt{v9} vs.\ 51-member ECMWF IFS ENS (Fair CRPS) across six targets and seven leads ($n = 288{,}940$ sealed test rows; 667 rain records / 661 unique, $\le$548 INMET continuous; diverging scale $\pm$55\% so $-$52.0\% is unclipped). All 42/42 cells survive Benjamini--Hochberg FDR\cite{benjamini1995fdr} ($q \le 2.6\times10^{-3}$; 41/42 pass Bonferroni $P < 1.19\times10^{-3}$). \textbf{b}, Continuous-lead CRPS curves (Days~1--14) for rain (top) and $T_{\max}$ (bottom), showing Day-7 \bc\ \texttt{v9} matching or beating Day-1 IFS ENS. \textbf{c}, Spread--skill ratio (SSR; ideal 1.00, shaded 0.90--1.10 band) for the five continuous targets (the quantile rain head has no Gaussian SSR), spanning raw Day-1 $U_{10}$ (0.273) through Day-14 $V_{10}$ (1.184). \textbf{d}, Extreme-event Brier Skill Score (BSS) across Days~1--14 for heatwaves ($T_{\max} \ge 36^\circ$C) and heavy precipitation ($\ge$15$\unit{mm\,d^{-1}}$).}
+  \label{fig:scorecard}
+\end{figure*}
+
+Across Brazil, \bc\ \texttt{v9} strongly outperforms 51-member ECMWF IFS ENS (Fair CRPS\cite{ferro2014fair}) on every variable and lead (\textbf{Table~\ref{tab:main}} and \textbf{Fig.~\ref{fig:scorecard}a}). Pooled (Formula~C) CRPS reductions reach 16.7\% for rain ($n = 250{,}931$; daily-weighted Formula~A: $-$14.51\%, $P = 5.9 \times 10^{-25}$), 26.0\% for $T_{\max}$ ($n = 233{,}294$; A: $-$25.06\%, $P = 1.4 \times 10^{-26}$), 32.6\% for $T_{\min}$ (A: $-$32.24\%, $P = 1.1 \times 10^{-26}$), 21.8\% for $T_{\mathrm{d2m}}$ ($n = 214{,}010$; A: $-$20.71\%, $P = 6.8 \times 10^{-26}$), 44.5\% for $U_{10}$ ($n = 197{,}332$; A: $-$43.92\%, $P = 7.4 \times 10^{-27}$), 36.9\% for $V_{10}$ (A: $-$36.14\%, $P = 7.4 \times 10^{-27}$) and 30.5\% on 10$\unit{m}$ vector wind RMSE (1.331 versus 1.915$\unit{m\,s^{-1}}$). All 42 scorecard cells survive Benjamini--Hochberg FDR\cite{benjamini1995fdr} ($q \le 2.6 \times 10^{-3}$; 41/42 pass Bonferroni $P < 1.19 \times 10^{-3}$). Compared with deterministic ECMWF AIFS (CRPS = MAE), CRPS reductions span 38.7--58.3\%, while matched deterministic MAE reductions remain 10.8\% (rain: 3.733 versus 4.184$\unit{mm\,d^{-1}}$), 13.3\% ($T_{\mathrm{d2m}}$), 21.9\% ($T_{\max}$), 29.9\% ($T_{\min}$), 35.9\% ($V_{10}$) and 42.4\% ($U_{10}$).
+
+Five independent sensitivity checks confirm that these gains are not evaluation artefacts: (i) restricting rain to the 153 days with national INMET coverage ($\le$30 November 2026) yields 2.378 vs.\ 2.869$\unit{mm\,d^{-1}}$ ($-$17.1\% pooled, Formula~A $-$16.7\%, $P = 1.5\times10^{-26}$); (ii) deduplicating the six overlapping Rio INMET stations (661 unique instruments) yields 2.432 vs.\ 2.922$\unit{mm\,d^{-1}}$ ($-$16.8\% pooled, Formula~A $-$14.6\%, $P = 6.0\times10^{-25}$); (iii) replacing the unweighted 9-quantile pinball mean with trapezoidal $\Delta\tau$ quadrature weights (addressing non-uniform quantile spacing) shifts rain CRPS from 2.438 to 2.580$\unit{mm\,d^{-1}}$ ($-$11.9\% pooled vs.\ IFS ENS, Formula~A $-$9.6\%, $P = 1.0\times10^{-18}$); (iv) block-length sensitivity ($L=5,7,14\unit{d}$) and circular 7-day block-permutation tests preserve significance across all six targets ($P_{\mathrm{perm}} = 5.0\times10^{-4}$, 2,000-permutation floor; all 14-day CIs exclude zero); and (v) global BH-FDR across 48 secondary tests keeps 38/48 significant at $q < 0.05$. Scaling fivefold from \texttt{v8} to \texttt{v9} reduces error across every continental metric (\textbf{Extended Data Fig.~\ref{edfig:recovery}b}: $-$2.2\% rain, $-$3.9\% $T_{\max}$, $-$4.6\% $T_{\min}$, $-$3.7\% $T_{\mathrm{d2m}}$, $-$5.9\% $U_{10}$, $-$4.3\% $V_{10}$, $-$3.2\% vRMSE). Against in-state GBDT, \bc\ \texttt{v9} wins on rain ($-$6.69\%, $P = 5.5 \times 10^{-10}$) and $T_{\max}$ ($-$2.05\%, $P = 1.1 \times 10^{-6}$), while $T_{\min}$ is statistically tied ($-$1.37\%, $P = 0.14$).
+
+Skill retention spans the full 14-day window (\textbf{Fig.~\ref{fig:scorecard}b}). At Lead Day~7, \bc\ \texttt{v9} achieves lower CRPS than Day-1 IFS ENS on rain (2.549 versus 2.595$\unit{mm\,d^{-1}}$), $T_{\max}$ (1.195 versus 1.231$^\circ$C) and $T_{\min}$ (0.942 versus 1.046$^\circ$C), roughly six extra days of effective skill. Raw IFS ENS is severely under-dispersive at surface stations (mean SSR 0.56--0.73, dipping on Day~1 to 0.273 for $U_{10}$, 0.298 for $V_{10}$, 0.307 for $T_{\min}$, 0.368 for $T_{\mathrm{d2m}}$ and 0.453 for $T_{\max}$, while reaching 1.184 for $V_{10}$ by Day~14). \bc\ \texttt{v9} lifts mean SSR to 0.956 ($T_{\max}$), 0.990 ($T_{\min}$), 0.951 ($T_{\mathrm{d2m}}$), 0.891 ($U_{10}$) and 0.898 ($V_{10}$; \textbf{Fig.~\ref{fig:scorecard}c}). On extreme precipitation (\textbf{Fig.~\ref{fig:scorecard}d}), \bc\ \texttt{v9} raises Brier Skill Score (BSS) by 1.50$\times$ to 10.2$\times$ over IFS ENS across $\ge$1, 5, 15, 30 and 50$\unit{mm\,d^{-1}}$ ($+$0.340, $+$0.296, $+$0.218, $+$0.154, $+$0.098 versus $+$0.033, $+$0.188, $+$0.146, $+$0.090, $+$0.043), more than doubling IFS ENS at $\ge$1 and $\ge$50$\unit{mm\,d^{-1}}$ ($+$51\% above GBDT at $\ge$50$\unit{mm\,d^{-1}}$). Candidly, Static-DEM Only edges \texttt{v9} slightly across all five rain BSS thresholds ($+$0.344 to $+$0.099), and GBDT edges \texttt{v9} on Day-7 BSS$\ge$15 (0.1534 versus 0.1529). On extreme heatwaves, \bc\ \texttt{v9} leads all baselines across every threshold ($\ge$34$^\circ$C: BSS $+$0.673, AUC 0.970; $\ge$36$^\circ$C: $+$0.615, AUC 0.974; $\ge$38$^\circ$C: $+$0.473, AUC 0.978) and beats GBDT on $T_{\max} \ge 36^\circ$C at all seven leads.
+
+% ---- FIGURE 3 (anchored early in Section 2 to avoid drift) ----
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3.pdf}
+  \caption{\textbf{Unseen-state spatial generalization and causal \bnh\ physics ablation.} \textbf{a}, Paired daily-mean CRPS difference (Formula~A, \%) between \bc\ \texttt{v9} and GBDT under four-fold non-contiguous state-disjoint spatial CV\cite{roberts2017blockcv} (double out-of-sample). Bars show 95\% 5-day moving-block bootstrap CIs (2,000 resamples); open circle marks statistical tie ($U_{10}$, $P = 0.78$). \textbf{b}, Spatial-memorization collapse (in-state $\to$ unseen-state CRPS degradation, \%), retaining Rain explicitly (GBDT $-$0.6\%, \bc\ $+$0.4\%). \textbf{c}, Causal \bnh\ ablation comparing 5-seed \bc\ \texttt{v9} vs.\ 3-seed Static-DEM Only (Formula~A, 5-day block CIs), confirming $P < 10^{-10}$ across all five continuous targets and neutrality on flatland-weighted continental daily rain ($+$0.91\%, $P = 0.23$). \textbf{d}, Nocturnal $T_{\min}$ CRPS stratified by DEM \texttt{h\_center} elevation band (station counts shown), illustrating the U-shaped \bc\ vs.\ Static-DEM gain ($-$1.60\%, $-$0.51\%, $-$2.33\%, $-$2.78\%).}
+  \label{fig:physics}
+\end{figure*}
+
+% ============================================================================
+% SECTION 2: SPATIAL MEMORIZATION VS. DIFFERENTIABLE PHYSICS
+% ============================================================================
+\section{Spatial memorization versus identifiable physics}
+
+In-state station benchmarks mask a major failure mode of statistical downscalers. On seen INMET sites (\textbf{Table~\ref{tab:main}}, left), GBDT beats \bc\ \texttt{v9} on $T_{\mathrm{d2m}}$ (0.838 versus 0.867$^\circ$C), $U_{10}$ (0.444 versus 0.481$\unit{m\,s^{-1}}$), $V_{10}$ (0.425 versus 0.444$\unit{m\,s^{-1}}$) and wind vRMSE (1.249 versus 1.331$\unit{m\,s^{-1}}$). To separate physical generalization from station-fingerprint memorization, we ran four-fold non-contiguous state-disjoint spatial cross-validation\cite{roberts2017blockcv} (held-out federative units paired with sealed future dates; \textbf{Methods}).
+
+When transferred to unseen states (\textbf{Fig.~\ref{fig:physics}b}), GBDT degrades much more steeply than \bc\ \texttt{v9} on continuous targets: $+$25.7\% vs.\ $+$15.2\% ($U_{10}$), $+$18.8\% vs.\ $+$10.1\% ($V_{10}$), $+$17.7\% vs.\ $+$10.3\% ($T_{\mathrm{d2m}}$), $+$10.2\% vs.\ $+$7.1\% ($T_{\min}$) and $+$4.4\% vs.\ $+$4.3\% ($T_{\max}$). On rain, GBDT does not collapse ($-$0.6\% vs.\ $+$0.4\% for \bc). In head-to-head unseen-state CV (\textbf{Table~\ref{tab:main}}, right; \textbf{Fig.~\ref{fig:physics}a}), \bc\ significantly beats GBDT on rain ($-$6.88\%, $P = 4.5 \times 10^{-6}$), $T_{\max}$ ($-$2.00\%, $P = 8.8 \times 10^{-7}$), $T_{\min}$ ($-$4.00\%, $P = 1.9 \times 10^{-11}$), $T_{\mathrm{d2m}}$ ($-$3.08\%, $P = 2.7 \times 10^{-3}$) and $V_{10}$ ($-$3.11\%, $P = 2.7 \times 10^{-20}$), while tying on $U_{10}$ ($-$0.76\%, $P = 0.78$). Across the five held-out biomes (\textbf{Extended Data Fig.~\ref{edfig:recovery}c}), unseen-state \bc\ posts lower point CRPS than GBDT in every biome, though only Mata Atl\^antica reaches Wilcoxon significance (2.854 versus 3.100, $P = 4.8 \times 10^{-4}$); Cerrado (2.108 versus 2.153, $P = 0.43$), Caatinga (0.622 versus 0.637, $P = 0.33$), Amaz\^onia (1.627 versus 1.636, $P = 0.31$) and Pampa (3.242 versus 3.633, $P = 0.44$) are statistically indistinguishable under daily Wilcoxon tests despite mean CIs excluding zero in skewed Pampa and Cerrado.
+
+To isolate \bnh\ from static terrain, we compared 5-seed \bc\ \texttt{v9} against a three-seed Static-DEM Only ablation given the identical 10-dimensional static terrain vector with \bnh\ disabled, plus a three-seed No-Terrain baseline (\textbf{Fig.~\ref{fig:physics}c}). Crucially, our matched 5-seed versus 3-seed audit on the frozen \texttt{v9} checkpoints shows that extra seeds alone contribute only $-$0.12\% on rain ($P = 0.027$) and $-$0.02\% on $V_{10}$ ($P = 0.95$), while the first 3 seeds slightly \emph{outperform} all 5 seeds on $T_{\max}$ ($+$0.31\%), $T_{\min}$ ($+$0.30\%), $T_{\mathrm{d2m}}$ ($+$0.75\%) and $U_{10}$ ($+$0.94\%)---meaning the 3-seed Static-DEM comparison does \emph{not} inflate the continuous physics gain, leaving the vast majority of the physics gain intact. Activating \bnh\ yields highly significant continuous reductions over Static-DEM Only: $T_{\max}$ ($-$1.33\%, $P = 1.1 \times 10^{-11}$), $T_{\min}$ ($-$1.51\%, $P = 2.1 \times 10^{-10}$), $T_{\mathrm{d2m}}$ ($-$1.89\%, $P = 5.2 \times 10^{-12}$), $U_{10}$ ($-$2.09\%, $P = 1.6 \times 10^{-13}$) and $V_{10}$ ($-$2.64\%, $P = 2.9 \times 10^{-22}$). Stratified by DEM elevation (\textbf{Fig.~\ref{fig:physics}d}), $T_{\min}$ gains over Static-DEM Only are U-shaped rather than monotonic: $-$1.60\% at coastal lowlands ($<$100$\unit{m}$, $P = 1.0 \times 10^{-6}$), $-$0.51\% at foothills (100--500$\unit{m}$, $P = 0.035$), $-$2.33\% at highlands (500--900$\unit{m}$, $P = 7.0 \times 10^{-10}$) and $-$2.78\% at peaks ($\ge$900$\unit{m}$, $P = 2.0 \times 10^{-10}$, cutting CRPS from 1.502 IFS ENS and 1.117 No-Terrain to 0.947 Static-DEM and 0.920$^\circ$C). Only versus No-Terrain is the $T_{\min}$ gain strictly monotonic. On flatland-weighted continental daily precipitation, \bc\ (2.438) and Static-DEM Only (2.429) remain neutral ($+$0.91\%, $P = 0.23$): lowlands $<$100$\unit{m}$ show a mild numerical uptick (No-Terrain 2.388, Static-DEM 2.402, \bc\ 2.431; $+$1.43\% vs.\ Static, $P = 0.105$), whereas peaks $\ge$900$\unit{m}$ show a marginal win (\bc\ 2.761 versus Static-DEM 2.768, $-$0.23\%, $P = 0.028$).
+
+Perturbing \bnh\ from LOW and HIGH initializations tests parameter identifiability across all 17 learnable constants (\textbf{Extended Data Fig.~\ref{edfig:recovery}a}). Only three parameters converge cleanly inside the interior: boundary-layer mixing wind $U_{\mathrm{mix}}$ (3.87 versus 3.88$\unit{m\,s^{-1}}$) and 500$\unit{m}$ cloud timescales $\tau_c$ (1,430 versus 1,544$\unit{s}$) and $\tau_f$ (1,466 versus 1,492$\unit{s}$). By contrast, 12 of 17 parameters saturate or approach optimizer box bounds---including boundary-layer $c_{\mathrm{kat}}$ (3.98/4.00; bound 4.00), $c_{\mathrm{sh}}$ (4.99/5.00; bound 5.00), $\alpha_{\mathrm{lapse}}$ (1.26/1.41; bound 1.50), $L_{\mathrm{sea}}$ (non-convergent, 13.6/19.8$\unit{km}$; bound 20$\unit{km}$), 500$\unit{m}$ $c_w^{\mathrm{scale}}$ (3.82/3.98; bound 4.00), 500$\unit{m}$ $H_w$ (1,022/1,046$\unit{m}$), $\mathrm{Fr}_c$ (0.26/0.28), $u_{\mathrm{scale}}$ (1.94/1.91), and 2$\unit{km}$ $\tau_c/\tau_f$ (3,159--3,597$\unit{s}$), $H_w$ (1,029/1,013$\unit{m}$), $\mathrm{Fr}_c$ (0.26/0.27) and $u_{\mathrm{scale}}$ (1.93/1.90). Note that \texttt{reset\_physics\_init()} omitted $c_w^{\mathrm{scale}}$ and $u_{\mathrm{scale}}$, leaving them initialized at 50\%. Across the five midpoint-initialized production seeds (sample s.d., $\mathrm{ddof}=1$), parameters exhibit a tight amplitude-invariance ridge ($r = 0.987$ for $\tau_c\text{--}H_w$, $-0.990$ for $\tau_c\text{--}c_w^{\mathrm{scale}}$, $-0.997$ for $H_w\text{--}c_w^{\mathrm{scale}}$ at 500$\unit{m}$): 500$\unit{m}$ $\tau_c=\tau_f=1{,}611\pm653\unit{s}$, $H_w=2{,}445\pm558\unit{m}$, $\mathrm{Fr}_c=0.97\pm0.07$, $\alpha_{\mathrm{lapse}}=1.06\pm0.04$, $L_{\mathrm{sea}}=15.5\pm1.2\unit{km}$ and $U_{\mathrm{mix}}=5.51\pm0.33\unit{m\,s^{-1}}$. As audited in \textbf{Methods}, two code-level bugs uncovered during peer review explain much of the bound saturation.
+
+% ---- FIGURE 4 (anchored early in Section 3) ----
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4.pdf}
+  \caption{\textbf{Generalist-versus-specialist ablation and live 500$\unit{m}$ forecast over Greater Rio de Janeiro.} \textbf{a}, Daily precipitation CRPS across 119 physical Rio rain gauges by relief ($n = 50{,}592$ total, 7,817 at $\ge$100$\unit{m}$, 2,389 at $\ge$200$\unit{m}$); seed counts shown in legend. Even Zero-Shot No-RJ (1s, 0 Rio training sites) beats Rio-Only Specialist (2s) and GBDT overall. \textbf{b}, Pooled error reduction (Formula~C, \%) vs.\ IFS ENS-51 on metropolitan Rio INMET stations, where Decoupled Rio LoRA (3s) ranks first on all six metrics. \textbf{c--f}, Live 500$\unit{m}$ field ($120\times172=20{,}640$ pixels inferred in 4.8$\unit{s}$ on 4 CPU cores with 3s \bc\ \texttt{v9} + LoRA) for sealed-test storm initialized 30 September 2026 ($+$2$\unit{d}$, valid 2 October 2026): coarse 0.25$^\circ$ IFS ENS rain (\textbf{c}), 500$\unit{m}$ rain ($\sim$56$\times$ linear jump) with 87/119 reporting gauges (\textbf{d}), 500$\unit{m}$ $T_{\min}$ (\textbf{e}), and 500$\unit{m}$ wind speed and dark-outlined vectors (\textbf{f}). Contours: 200 and 600$\unit{m}$.}
+  \label{fig:rio}
+\end{figure*}
+
+% ============================================================================
+% SECTION 3: GENERALIST VS SPECIALIST, DECOUPLED LORA & LIVE 500M MAP
+% ============================================================================
+\section{Generalist-to-specialist adaptation and 500$\unit{m}$ mapping}
+
+We executed a four-way generalist-versus-specialist ablation across Greater Rio's 119 rain gauges ($n = 50{,}592$; $\ge$100$\unit{m}$: 7,817; $\ge$200$\unit{m}$: 2,389) and six metropolitan INMET stations ($n = 2{,}827$ temperature, 2,639 $T_{\mathrm{d2m}}$, 2,596 wind; \textbf{Fig.~\ref{fig:rio}a,b} and \textbf{Extended Data Table~\ref{edtab:rio}}). Even trained with \emph{zero} Rio stations (1-seed Zero-Shot No-RJ), the continental generalist achieves 2.776$\unit{mm\,d^{-1}}$ CRPS across all 119 gauges ($P = 7.9\times10^{-13}$ vs.\ IFS ENS 3.303, $-$16.0\%), beating a 2-seed Rio-Only Specialist (2.931, $-$5.3\%), All-Brazil GBDT (3.077, $-$9.8\%) and Linear EMOS (2.832). Cross-biome sampling supplies richer dynamical regimes of moisture, stability and wind--slope forcing than one municipality alone.
+
+By freezing \bnh, the FiLM trunk and the continental precipitation head while attaching a zero-initialized rank-8 LoRA adapter\cite{hu2022lora} solely to the continuous heads (\texttt{adapt\_rain=False}; first 3 of 5 seeds), Decoupled Rio LoRA avoids small-sample rain degradation and leads all metropolitan atmospheric targets (\textbf{Fig.~\ref{fig:rio}b}). Critically, comparing LoRA against the \emph{exact matched first 3 seeds} of All-Brazil Unified confirms zero change on frozen rain (2.8324 vs.\ 2.8324 all 119; 3.6340 vs.\ 3.6340 $\ge$100$\unit{m}$; 4.3438 vs.\ 4.3438 $\ge$200$\unit{m}$; $\max|\Delta| \le 1.7\times10^{-6}$), proving that the earlier 5-seed versus 3-seed numerical gap (4.375 vs.\ 4.344$\unit{mm\,d^{-1}}$ at peaks $\ge$200$\unit{m}$) reflected seed-subset variance rather than rain adaptation. On Metro INMET, 3-seed LoRA improves upon matched 3-seed Unified across continuous variables ($T_{\max}$ $-$1.83\%, $P=8.8\times10^{-3}$; $T_{\min}$ $-$8.78\%, $P=4.4\times10^{-14}$; $T_{\mathrm{d2m}}$ $-$1.08\%, $P=5.1\times10^{-3}$; $U_{10}$ $-$6.36\%, $P=2.7\times10^{-7}$; $V_{10}$ $-$4.16\%, $P=1.5\times10^{-7}$) and outperforms both Rio-Only Specialist and GBDT on $T_{\max}$ (1.369$^\circ$C), $T_{\min}$ (0.740$^\circ$C), $T_{\mathrm{d2m}}$ (0.659$^\circ$C), $U_{10}$ (0.414$\unit{m\,s^{-1}}$), $V_{10}$ (0.460$\unit{m\,s^{-1}}$) and wind vRMSE (1.290$\unit{m\,s^{-1}}$).
+
+Because \bc\ evaluates \bnh\ at arbitrary coordinates, querying all $120 \times 172 = 20{,}640$ 500$\unit{m}$ pixels over Greater Rio for a sealed-test storm (initialized 30 September 2026, $+$2$\unit{d}$, valid 2 October 2026) takes 4.8$\unit{s}$ on four CPU cores (\textbf{Fig.~\ref{fig:rio}c--f}). Raw 0.25$^\circ$ IFS ENS produces a flat 15.1--18.5$\unit{mm\,d^{-1}}$ sheet (\textbf{Fig.~\ref{fig:rio}c}). In contrast, \bc\ \texttt{v9} resolves 19.2--29.2$\unit{mm\,d^{-1}}$ orographic maxima anchored to Tijuca, Pedra Branca, Mendanha and Serra dos \'Org\~aos alongside the 87/119 reporting gauges (32 missing; p95 = 24.8$\unit{mm}$, max = 31.0$\unit{mm}$; \textbf{Fig.~\ref{fig:rio}d}), highland cooling and bay-margin warmth in $T_{\min}$ (15.3--19.2$^\circ$C; \textbf{Fig.~\ref{fig:rio}e}), and onshore acceleration plus leeward sheltering (1.3--3.4$\unit{m\,s^{-1}}$; \textbf{Fig.~\ref{fig:rio}f}).
+
+As a complementary sub-daily prototype (0--6$\unit{h}$), we audited a 2D spectral plus 8-step Correlated Rectified Flow-Matching head\cite{lipman2023flowmatching} across four sealed Rio storms ($n = 960$ frames) and 79,452 hourly gauge-hours with zero gauge training (\textbf{Extended Data Fig.~\ref{edfig:nowcast}a} and \textbf{Extended Data Table~\ref{edtab:crossera}c}). Moving from 3-step \texttt{v8} to 8-step \texttt{v9} trims gridded CRPS (0.637 to 0.622$\unit{mm\,h^{-1}}$, $-$9.7\% vs.\ stochastic PySTEPS\cite{pulkkinen2019pysteps} at 0.689) and gauge MAE (1.099 to 1.047$\unit{mm\,h^{-1}}$). However, scaling degrades dispersion and extreme texture sharply: SSR falls (0.572 to 0.321), 4$\unit{km}$ PSD restoration collapses (1.745 to 0.317), FSS$_{20}$/FSS$_{50}$ decline (0.369 to 0.260; 0.119 to 0.050), gauge BSS$\ge$50 turns negative ($+$0.019 to $-$0.043), and raw-gauge CRPS worsens (0.894 to 0.909$\unit{mm\,h^{-1}}$, behind dedicated 16-member diffusion RioDiffNowcast-500 v4 at 0.850, SSR = 1.08).
+
+% ---- FIGURE 5 (anchored early in Section 4) ----
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig5.pdf}
+  \caption{\textbf{Zero-shot cross-era transfer against world-champion ensembles (zero gradient steps on 2022 or 2024).} \textbf{a}, 2022 WeatherBench 2 audit (503 INMET stations; 40 paired / 54 full-year sparse dates; rain and wind only) comparing raw drivers (open circles) against the same drivers downscaled plug-and-play by frozen 2025--2026 \bc\ \texttt{v9} (filled circles): 50-member IFS ENS and DeepMind's 64-member WeatherNext 2 (FGN)\cite{alet2025fgn}. All percentages use Formula~C (pooled \% change). \textbf{b}, May 2024 Rio Grande do Sul flood (12 days, 27 April--8 May 2024; 14 months before training) comparing AIFS, IFS ENS-51, frozen \bc\ \texttt{v9} ($h=256$), \texttt{v8} ($h=128$) and an equal-weight \texttt{v8+v9} blend on rain CRPS (left, with Wilcoxon $P$ vs.\ IFS ENS) and extreme $\ge$50$\unit{mm\,d^{-1}}$ BSS (right).}
+  \label{fig:crossera}
+\end{figure*}
+
+% ============================================================================
+% SECTION 4: ZERO-SHOT CROSS-ERA TRANSFER
+% ============================================================================
+\section{Zero-shot cross-era transfer onto world-champion ensembles}
+
+To test transfer beyond 2025--2026 anomalies and ECMWF IFS biases, we froze all weights (zero gradient steps on prior years) and ran two out-of-era stress tests (\textbf{Fig.~\ref{fig:crossera}} and \textbf{Extended Data Table~\ref{edtab:crossera}a,b}).
+
+First, on the 2022 WeatherBench 2 archive\cite{rasp2024weatherbench2} (503 INMET stations; rain and wind only across 40 paired / 54 sparse weekly dates, three years pre-training; \textbf{Fig.~\ref{fig:crossera}a}), frozen \bc\ \texttt{v9} plug-and-play on 50-member IFS ENS cuts pooled rain CRPS by 16.5\% (2.849 to 2.380$\unit{mm\,d^{-1}}$; Formula~A $-$16.2\%, $P = 1.3 \times 10^{-11}$) and wind vRMSE by 28.7\% (2.217 to 1.581$\unit{m\,s^{-1}}$). Applied identically to DeepMind's unseen 64-member WeatherNext 2 (FGN)\cite{alet2025fgn}---which itself outperforms raw IFS-50 on rain (2.643 vs.\ 2.849$\unit{mm\,d^{-1}}$ paired)---frozen \bc\ \texttt{v9} cuts rain CRPS by a further 15.4\% paired (2.643 to 2.237, $P = 1.8 \times 10^{-12}$), 15.2\% full-year (2.580 to 2.187, $P = 1.6 \times 10^{-10}$) and 15.5\% on mountains $\ge$500$\unit{m}$ (2.624 to 2.217, $P = 2.7 \times 10^{-10}$), while cutting wind vRMSE by 36.2\% (2.344 to 1.496$\unit{m\,s^{-1}}$; paired 2.361 to 1.509, $-$36.1\%). Under trapezoidal $\Delta\tau$-weighted CRPS, 2022 gains remain robust at $-$11.5\% (IFS-50), $-$10.3\% (FGN-64 paired) and $-$10.1\% (FGN-64 full-year). Scaling \texttt{v8}$\to$\texttt{v9} significantly improves 2022 FGN-64 rain by $-$0.71\% paired ($P = 6.4 \times 10^{-3}$) and $-$0.53\% full-year ($P = 8.8 \times 10^{-3}$), while IFS-50 is neutral ($-$0.52\%, $P = 0.17$).
+
+Second, on the historic May 2024 Rio Grande do Sul (RS) flood (12 days, 27 April--8 May 2024, 14 months pre-training; \textbf{Fig.~\ref{fig:crossera}b}), frozen \bc\ \texttt{v9} cuts IFS ENS-51 rain CRPS by 9.6\% across Southern Brazil (RS/SC/PR, $n = 5{,}570$: 11.516 to 10.409$\unit{mm\,d^{-1}}$, $P = 4.9 \times 10^{-4}$; AIFS 15.256) and 8.5\% at the RS epicenter ($n = 3{,}093$: 15.755 to 14.419, $P = 2.4 \times 10^{-3}$; AIFS 19.880), lifting flood BSS$\ge$50 from $+$0.079 to $+$0.112 ($+$0.119 to $+$0.167 regionally). Continuous targets improve on $T_{\max}$, $U_{10}$ and $V_{10}$ (\textbf{Extended Data Fig.~\ref{edfig:nowcast}b}), while nocturnal $T_{\min}$ ticks slightly upward but stays statistically indistinguishable from IFS ENS (1.181 to 1.314$^\circ$C epicenter, $P = 0.18$; 1.071 to 1.101$^\circ$C regionally, $P = 0.62$). Lighter \texttt{v8} ($h=128$) achieves lower point rain CRPS than \texttt{v9} ($h=256$) both regionally (10.189, $P = 2.4 \times 10^{-3}$ vs.\ IFS; BSS$\ge$50 $+$0.188) and at the epicenter (13.921, $P = 4.9 \times 10^{-3}$; $+$0.147), though direct \texttt{v9}-vs.-\texttt{v8} differences are non-significant over 12 event days ($P = 0.85\text{--}0.91$). An equal-weight \texttt{v8+v9} blend scores 10.222 regionally ($P = 4.9 \times 10^{-4}$, $+$0.181) and 14.069 at the epicenter ($P = 2.4 \times 10^{-3}$, $+$0.133).
+
+% ============================================================================
+% SECTION 5: DISCUSSION
+% ============================================================================
+\section{Discussion}
+
+These findings outline a lightweight, observation-supervised complement to global foundation models for sub-kilometre forecasting across complex terrain (\textbf{Extended Data Table~\ref{edtab:lit}}). Rather than competing with GenCast\cite{price2025gencast}, NeuralGCM\cite{kochkov2024neuralgcm,yuval2026neuralgcmprecip}, Aurora\cite{bodnar2025aurora} or CorrDiff\cite{mardani2025corrdiff} to integrate the global atmosphere or emulate multi-year WRF archives, \bc\ serves as a model-agnostic last mile. Training takes 0.187 A100-hours---roughly four to five orders of magnitude fewer \emph{heterogeneous} accelerator-hours than GenCast ($\sim$3,840 TPUv5-h) or CorrDiff ($\sim$21,504 GPU-h), though tasks differ substantially. It avoids reanalysis inputs, resists station memorization over unseen states, and automatically upgrades alongside newer global drivers such as WeatherNext 2.
+
+Five candid limitations frame future work. First, flatland-weighted INMET rain shows no aggregate \bnh\ gain over static terrain ($P = 0.23$); assimilating Brazil's $\sim$3,500--4,500 national CEMADEN gauges across Serra do Mar (SP/PR/SC), Mantiqueira and Serra Ga\'ucha will rigorously test continental orographic precipitation. Second, \bc\ outputs calibrated \emph{marginal} distributions per pixel rather than spatially correlated 2D storm trajectories needed for basin runoff and multi-farm wind ramps; adding a latent generative stage or ensemble copula coupling (ECC)---and verifying 2D power spectra---remains essential. Third, our sealed test covers 173 mostly austral winter--spring days and 2022 audits sample 40--54 sparse weekly dates; full multi-year hindcasts and an out-of-country escarpment (Andes or Alps) are required to verify broad climatic transfer. Fourth, our post-hoc peer-review code audit identified two genuine bugs in the frozen \texttt{v9} pipeline (\textbf{Methods}): a cloud-cover clip-before-scale bug in \texttt{train\_eval\_brasilcast500.py} and an 86.4$\times$ dimensional constant omission plus \texttt{softplus(0)} flat-terrain floor in \texttt{brasil\_nh\_diff.py}. Correcting these alongside matched 5-seed ablations, un-subsampled GBDT and separated Foehn/solar channels defines a clean \texttt{v10} retrain expected to sharpen physical identifiability and lowland rain. Fifth, restoring 0--6$\unit{h}$ flow-matching dispersion (SSR = 0.321, PSD$_{4\unit{km}}$ = 0.317) and resolving the non-significant May 2024 $T_{\min}$ drift will harden extreme-event robustness.
+
+% ============================================================================
+% METHODS
+% ============================================================================
+\section{Methods}
+{\fontsize{7.2}{8.6}\selectfont
+
+\subsection{Observational networks, quality control and terrain}
+Surface truth comprises physical in situ sensors with zero reanalysis targets: (1) 548 INMET automatic weather stations spanning 26 federative units (25 states plus DF; RR absent), six biomes and DEM elevations of 2--1,716$\unit{m}$ (instrument metadata \texttt{alts\_m}: 0--1,777$\unit{m}$; daily 00--24 UTC rain, $T_{\max}$, $T_{\min}$, $T_{\mathrm{d2m}}$, $U_{10}$, $V_{10}$; 1 July 2025--20 December 2026, with valid INMET observations ending 30 November 2026; 503 active stations in 2022; RS/SC/PR in May 2024); (2) 33 Alerta Rio 5$\unit{min}$ gauges; and (3) 80 in-domain CEMADEN 10$\unit{min}$ gauges (both Greater Rio archives extend through 25 December 2026). Six Rio INMET stations (\texttt{A601}, \texttt{A602}, \texttt{A621}, \texttt{A627}, \texttt{A636}, \texttt{A652}) appear in both tables (667 records; 661 unique instruments). Quality control applied WMO clogged-gauge, flat-line and spike filters; lag cross-correlation verified exact 0$\unit{h}$ UTC alignment ($r = 0.985$ at lag 0$\unit{h}$ between co-located INMET Copacabana and Alerta Rio Copacabana, 0.25$\unit{km}$ apart). From AWS Terrarium 30$\unit{m}$ tiles, $32\times32$ elevation and land/water patches were sampled at 500$\unit{m}$ (16$\times$16$\unit{km}$) and 2$\unit{km}$ (64$\times$64$\unit{km}$), yielding ten static terrain descriptors (sub-grid elevation anomaly, 4/10$\unit{km}$ prominence, 500$\unit{m}$/2$\unit{km}$ slopes, 2$\unit{km}$ directional gradients, 2/10$\unit{km}$ water fractions, normalized elevation).
+
+\subsection{Operational global drivers and causal splits}
+Zero reanalysis inputs enter training or inference. For 2025--2026, causal 00 UTC operational forecasts at leads 1, 2, 3, 5, 7, 10 and 14 days were streamed from 51-member ECMWF IFS ENS (0.25$^\circ$: surface variables) and ECMWF AIFS (0.25$^\circ$: surface plus $U_{100}, V_{100}, T_{925}, T_{850}, Z_{925}, Z_{850}, Z_{500}$, shortwave radiation $\mathrm{SW}$ and total cloud cover $\mathrm{TCC}$). Scaling from \texttt{v8} (10-day cadence, 56 dates, 172,871 rows) to \texttt{v9} (2-day cadence, 861,651 rows) preserved identical chronological splits separated by 14-day purge gaps (train $\le$17 April 2026, val 2 May--16 June 2026, sealed test $\ge$1 July 2026). The 2022 audit ingested sparse weekly 50-member IFS ENS and 64-member DeepMind WeatherNext 2 (FGN) from WeatherBench 2\cite{rasp2024weatherbench2} with \texttt{aifs\_av=0} (rain and wind only).
+
+\subsection{Differentiable sub-kilometre physics layer (\bnh)}
+\bnh\ emits a 19-dimensional physical feature vector from two differentiable modules (\texttt{physics/brasil\_nh\_diff.py}).
+
+\emph{Analytical Fourier orographic solver (nested 2$\unit{km}$ and 500$\unit{m}$).} Hann-tapered $32\times32$ terrain anomaly patches undergo 2D real FFT $\hat{h}(k_x,k_y)=\mathcal{F}_{2\mathrm{D}}[h]$ retaining all 544 non-redundant modes in \texttt{v9} (153 modes with $|k_y|\le 8, k_x\le 8$ in \texttt{v8}). With steering wind $\mathbf{U}=u_{\mathrm{scale}}(u_{100},v_{100})$, intrinsic frequency $\sigma=Uk_x+Vk_y$, Clausius--Clapeyron humidity $q_v$ (computed at a hardcoded 1,000$\unit{hPa}$ reference pressure), $\mathrm{RH}$, environmental lapse rate $\Gamma_{\mathrm{env}}=-(T_{850}-T_{925})/(Z_{850}-Z_{925})$ and moist Brunt--V\"ais\"al\"a frequency $N=[(g/T_{\mathrm{ref}})\max(6\times10^{-4},\Gamma_{\mathrm{d}}-\Gamma_{\mathrm{env}}-\gamma_m\mathrm{RH})]^{1/2}$, the linear Smith--Barstad transfer function\cite{smith2004orographic} is
+\begin{equation}
+  \hat{P}(k_x,k_y) = \frac{i\,C_w\,\sigma\,\hat{h}(k_x,k_y)}{\bigl(1 - i\,m(k_x,k_y)H_w\bigr)(1 + i\sigma\tau_c)(1 + i\sigma\tau_f)},
+  \label{eq:sb}
+\end{equation}
+with $C_w = c_w^{\mathrm{scale}}\cdot 1150\,q_v\,\mathrm{RH}\,\phi_{\mathrm{over}}$, $\phi_{\mathrm{over}}=\mathrm{Fr}^2/(\mathrm{Fr}^2+\mathrm{Fr}_c^2)$, $\phi_{\mathrm{block}}=1-\phi_{\mathrm{over}}$, $\mathrm{Fr}=\|\mathbf{U}\|/(NH_{\mathrm{eff}})$ and $H_{\mathrm{eff}}=\max(2\sigma_h,0.5\Delta h,40\unit{m})$. After inverse FFT ($\hat{P}_{0,0}=0$) and $3\times3$ centre averaging, softplus partitions form windward/leeward terms plus low-Froude blocked forcing $P_{\mathrm{blk}}=600\,\phi_{\mathrm{block}}\,q_v\,\mathrm{RH}\,\mathrm{softplus}(U\partial_x h+V\partial_y h)$. Equation~(\ref{eq:sb}) is symmetric in $(\tau_c,\tau_f)$, so midpoint-initialized production seeds retain $\tau_c=\tau_f$. Bounds: $\tau_c,\tau_f\in[200,3600]\unit{s}$, $H_w\in[1000,4500]\unit{m}$, $\mathrm{Fr}_c\in[0.25,2.0]$, $c_w^{\mathrm{scale}}\in[0.2,4.0]$, $u_{\mathrm{scale}}\in[0.5,2.0]$.
+
+\emph{Diagnostic boundary-layer parameterizations.} Five differentiable terms are evaluated: (i) lapse adjustment $\Delta T_{\mathrm{lapse}}=-\alpha_{\mathrm{lapse}}\Gamma_{\mathrm{env}}(z_c-z_{\mathrm{NWP}})$ ($\alpha_{\mathrm{lapse}}\in[0.2,1.5]$); (ii) upwind marine fetch via bilinear ray-marching weighted by $\exp(-r/L_{\mathrm{sea}})$ ($L_{\mathrm{sea}}\in[1.5,20]\unit{km}$ at 500$\unit{m}$; $2L_{\mathrm{sea}}$ at 2$\unit{km}$); (iii) upwind horizon angles $\theta_s=\max_k(h(r_k)-h_c)/(r_k+d_s)$ yielding exposure $E_w=\exp[-c_{\mathrm{sh}}\mathrm{ReLU}(\theta_{500\mathrm{m}})-0.5c_{\mathrm{sh}}\mathrm{ReLU}(\theta_{2\mathrm{km}})]$ ($c_{\mathrm{sh}}\in[0.5,5.0]$) and Foehn proxy $3\|\mathbf{u}_{10}\|\mathrm{ReLU}(\theta_{2\mathrm{km}})$; (iv) nocturnal katabatic drainage $\Delta T_{\mathrm{kat}}=c_{\mathrm{kat}}\tanh(\mathrm{prom}_{4\mathrm{km}}/180)e^{-\|\mathbf{u}_{10}\|/U_{\mathrm{mix}}}(1-0.75\,\mathrm{TCC})\sigma_{\mathrm{sig}}[250(\Gamma_{\mathrm{d}}-\Gamma_{\mathrm{env}}-0.002)]$ ($U_{\mathrm{mix}}\in[1,8]\unit{m\,s^{-1}}$, $c_{\mathrm{kat}}\in[0,4]^\circ$C); and (v) Southern Hemisphere radiative slope-aspect $-(\partial_y h)\,\mathrm{SW}/250$ (summed with $\mathrm{foehn\_idx}/2$ into channel 19 in \texttt{v9}).
+
+\subsection{Architecture, exact losses, LoRA and post-hoc code audit}
+\bc\ fuses 42 ensemble features, 10 static 500$\unit{m}$ features, the 19-dimensional \bnh\ vector and a log-lead embedding ($\tau_h\in[1,336]\unit{h}$) across 5 FiLM residual blocks\cite{perez2018film} ($h=256$, 5 seeds in \texttt{v9}; 3 blocks, $h=128$, 3 seeds in \texttt{v8}). Rain heads emit a gated mean, nine monotone non-decreasing quantiles ($q_{05}\text{--}q_{95}$) and five monotone exceedance probabilities ($\ge$1, 5, 15, 30, 50$\unit{mm\,d^{-1}}$). The exact precipitation loss sums $0.25\times$ linear pinball + $1.05\times$ $\log(1+P)$ pinball, $0.50\times$ BCE + $2.2\times$ Brier, and mean terms ($0.65$ SmoothL1($\log$) + $0.14$ SmoothL1(mm) + $0.03$ batch-mean bias$^2$ + $0.04\,\delta_m^2$, overall weight 1.35; contributing to the $-$0.585$\unit{mm\,d^{-1}}$ continental dry bias). Continuous heads output Gaussian $(\mu_v,\sigma_v)$ trained solely with exact analytical Gaussian CRPS\cite{gneiting2007scoring} + $0.01\,\delta_v^2$ (no negative log-likelihood term). AIFS availability dropout uses $p=0.20$. Seed counts vary by experiment: \texttt{v9} full (5 seeds: 42, 137, 2026, 777, 999), Static-DEM/No-Terrain (3 seeds: 42, 137, 2026), Decoupled Rio LoRA (rank-8, \texttt{adapt\_rain=False}, first 3 seeds), Rio-Only Specialist (2 seeds, $h=96$, 2 blocks), block-CV (1 seed/fold) and Zero-Shot No-RJ (1 seed, Fold 0). In \texttt{phys\_recovery}, \texttt{reset\_physics\_init()} used \texttt{v8} hyperparameters and did not perturb \texttt{raw\_cw\_scale} or \texttt{raw\_u\_scale}.
+
+\emph{Post-hoc physics-closure audit.} Independent peer review uncovered two genuine bugs in the archived \texttt{v9} codebase: (1) in \texttt{ml/train\_eval\_brasilcast500.py:293--295}, \texttt{tcc} (stored as 0--100\%) is clipped to $[0,1]$ \emph{before} checking \texttt{max>1.5}, leaving rescaling dead code so $99.1\%$ of rows saturate at \texttt{tcc=1.0} and pin $1-0.75\,\mathrm{TCC}=0.25$ (forcing $c_{\mathrm{kat}}$ toward 4.0$^\circ$C); and (2) in \texttt{physics/brasil\_nh\_diff.py:157,170--171,620--629}, $C_w$ uses $1{,}150$ rather than $\rho_s\times86{,}400=99{,}360$ (86.4$\times$ scaling deficit pushing $c_w^{\mathrm{scale}}$ and $u_{\mathrm{scale}}$ toward upper bounds), and $\mathrm{softplus}(0,\beta=1)=\ln 2=0.693\unit{mm\,d^{-1}}$ injects a 1.386$\unit{mm\,d^{-1}}$ summed floor on zero-slope flatlands. Archived \texttt{v9} metrics remain strictly unmodified for reproducibility; a reference \texttt{v10} patch (\texttt{paper/v10\_physics\_fixes.diff}) accompanies the repository.
+
+\subsection{Baselines, scoring rules and statistical testing}
+Baselines include linear Gaussian/quantile EMOS\cite{gneiting2005emos} and single-seed HistGradientBoosting (GBDT), which randomly subsampled training rows to 150,000 ($\sim$31\% of \texttt{v9} training data; fixed \texttt{max\_iter=120--160}, 3-feature validation spread model). Multi-member ensembles use exact Fair CRPS\cite{ferro2014fair} (note isolated NaN members are row-mean imputed without decrementing $M$). Quantile rain forecasts use the unweighted 9-quantile pinball mean over $(0.05,0.10,0.25,0.40,0.50,0.60,0.75,0.90,0.95)$, cross-checked against trapezoidal $\Delta\tau$ quadrature weights $(0.075,0.100,0.150,0.125,0.100,0.125,0.150,0.100,0.075)$. Significance uses two-sided paired daily Wilcoxon signed-rank tests (173 rain / 153 continuous days; note autocorrelation sensitivity from overlapping target leads and $\sim$3--5$\unit{d}$ persistence) and 2,000-resample moving-block bootstrap 95\% CIs with 5-day blocks\cite{wilks2011statistical} (audited at 7/14$\unit{d}$ plus circular 7-day block permutations). Multiplicity uses BH-FDR\cite{benjamini1995fdr} on all 42 scorecard cells and separately across 48 secondary tests. Four-fold state-disjoint spatial CV\cite{roberts2017blockcv} assigns non-contiguous folds across 26 federative units: Fold 0 (AM, BA, GO, RJ, SC; 109 INMET + 119 Rio), Fold 1 (DF, MT, PA, PE, RS, SP; 227), Fold 2 (AC, CE, MG, MS, PR, RO, TO; 151) and Fold 3 (AL, AP, ES, MA, PB, PI, RN, SE; 61).
+
+\subsection{Data, code, funding, acknowledgements and competing interests}
+Code, Colab A100 notebooks, checkpoints, verified JSONs and the reference \texttt{v10} patch reside at \url{https://github.com/felipe-bevilaqua/riocast-500}. Public observations derive from INMET, Alerta Rio and CEMADEN; global forecasts come from ECMWF Open Data and WeatherBench 2\cite{rasp2024weatherbench2}. This research received no external grant funding. F.B.\ conceived the study, assembled the observational archives, executed all experiments and takes full responsibility for the manuscript; AI research/coding assistants aided software engineering, visualization and drafting under author supervision (non-author role). The author declares no competing financial interests.
+}
+
+% ============================================================================
+% REFERENCES (compacted Nature et al. style via references.bib)
+% ============================================================================
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+% ============================================================================
+% EXTENDED DATA (3 packed, balanced landscape-width pages)
+% ============================================================================
+\clearpage
+\onecolumn
+\noindent{\color{NatureRed}\sffamily\bfseries\fontsize{8}{10}\selectfont EXTENDED DATA}\par\vspace{2pt}
+\noindent{\color{black}\rule{\textwidth}{0.9pt}}\par\vspace{6pt}
+
+\renewcommand{\figurename}{Extended Data Fig.}
+\renewcommand{\tablename}{Extended Data Table}
+\setcounter{figure}{0}
+\setcounter{table}{0}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figures/extfig1.pdf}
+  \caption{\textbf{The reanalysis resolution gap over Greater Rio de Janeiro physical sensors.} \textbf{a}, Daily rain CRPS (bars) and deterministic MAE (diamonds) on 119 Rio gauges (173 sealed days, $n=14{,}443$, 83.5 active gauges$\unit{d^{-1}}$), comparing earlier-generation zero-hindsight Day-1 RioPointOroNet (500$\unit{m}$) vs.\ finalized hindsight 0.25$^\circ$ ERA5\cite{hersbach2020era5} and Day-1 controls (Formula~C pooled \%). \textbf{b}, Six metropolitan INMET stations ($n=807$ temp, 753 $T_{\mathrm{d2m}}$, 741 wind; 5.3 stations$\unit{d^{-1}}$) comparing zero-hindsight Day-1 RioAtmos-14D ($T_{\mathrm{d2m}}$ SSR = 1.205) vs.\ hindsight ERA5 and 0.1$^\circ$ ERA5-Land. On matched deterministic MAE, hindsight ERA5 beats RioAtmos-14D on $T_{\max}$ (0.985 vs.\ 1.041$^\circ$C), while RioAtmos-14D still beats ERA5 on rain, $T_{\min}$ and $T_{\mathrm{d2m}}$ MAE.}
+  \label{edfig:era5}
+\end{figure}
+
+\vspace{6pt}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figures/extfig2.pdf}
+  \caption{\textbf{All 17 physics parameters, 5$\times$ scaling laws and cross-biome unseen-state CV.} \textbf{a}, Normalized LOW vs.\ HIGH recovery across all 17 \bnh\ constants (5 BL + 6$\times$500$\unit{m}$ + 6$\times$2$\unit{km}$; shaded $<$5\%/$>$95\% zones flag bound saturation across 12/17 parameters vs.\ interior convergence for $U_{\mathrm{mix}}$ and 500$\unit{m}$ $\tau_c,\tau_f$). Asterisk denotes parameters unperturbed by \texttt{reset\_physics\_init()} (initialized at 50\%). \textbf{b}, Additional error reduction moving from 1$\times$ CPU (\texttt{v8}) to 5$\times$ A100 (\texttt{v9}). \textbf{c}, Unseen-state rain CRPS across the five held-out biomes (Pantanal excluded, $n=7$), reporting Wilcoxon $P$-values vs.\ unseen-state GBDT (significant only in Mata Atl\^antica, $P = 4.8\times10^{-4}$).}
+  \label{edfig:recovery}
+\end{figure}
+
+\clearpage
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figures/extfig3.pdf}
+  \caption{\textbf{Unified 0--6$\unit{h}$ flow-matching nowcast audit and May 2024 RS flood atmosphere.} \textbf{a}, Hourly 0--6$\unit{h}$ rain CRPS on four sealed convective storms ($n=960$ frames) and 79,452 raw hourly Rio gauge-hours (zero gauge training), candidly reporting dispersion (SSR), 4$\unit{km}$ PSD restoration collapse (\texttt{v8}: 1.75 $\to$ \texttt{v9}: 0.32) and negative gauge BSS$\ge$50 ($-$0.043) vs.\ dedicated 16-member diffusion RioDiff v4 (0.850, SSR = 1.08, BSS$\ge$50 = $+$0.050). \textbf{b}, Zero-shot May 2024 RS flood surface atmosphere CRPS (South Brazil RS+SC+PR and RS epicenter) comparing IFS ENS-51 against frozen \bc\ \texttt{v9} ($T_{\min}$ uptick non-significant: $P = 0.62$ regional, $0.18$ epicenter).}
+  \label{edfig:nowcast}
+\end{figure}
+
+\vspace{12pt}
+
+\begin{table}[h!]
+\centering
+\caption{\textbf{Four-way generalist-versus-specialist ablation over Greater Rio de Janeiro.} Verified on 119 quality-controlled rain gauges ($n=50{,}592$ total, 7,817 at $\ge$100$\unit{m}$, 2,389 at $\ge$200$\unit{m}$) and six metro INMET stations ($n=2{,}827$ $T_{\max}/T_{\min}$, 2,639 $T_{\mathrm{d2m}}$, 2,596 wind; leads 1--14 days). All metrics are CRPS except wind vRMSE; seed counts in parentheses. Linear EMOS continuous scores added directly from archived evaluation JSON. Matched 3s Unified vs.\ 3s LoRA confirms identically frozen rain ($\max|\Delta|\le 1.7\times10^{-6}$); Zero-Shot No-RJ beats IFS ENS at all 119 ($P=7.9\times10^{-13}$), $\ge$100$\unit{m}$ ($P=2.7\times10^{-6}$) and $\ge$200$\unit{m}$ ($P=4.7\times10^{-3}$).}
+\label{edtab:rio}
+\sffamily\fontsize{6.9}{8.5}\selectfont
+\setlength{\tabcolsep}{4.3pt}
+\begin{tabular}{@{}l rrr rrrrr r@{}}
+\toprule
+\textbf{Model (seeds)} & \textbf{All 119} & \textbf{Mtn $\ge$100\,m} & \textbf{Peaks $\ge$200\,m} & $T_{\max}$ & $T_{\min}$ & $T_{\mathrm{d2m}}$ & $U_{10}$ & $V_{10}$ & \textbf{vRMSE} \\
+ & ($\mathrm{mm\,d^{-1}}$) & ($\mathrm{mm\,d^{-1}}$) & ($\mathrm{mm\,d^{-1}}$) & ($^\circ$C) & ($^\circ$C) & ($^\circ$C) & ($\mathrm{m\,s^{-1}}$) & ($\mathrm{m\,s^{-1}}$) & ($\mathrm{m\,s^{-1}}$) \\
+\midrule
+IFS ENS-51 (Fair) & 3.303 & 4.201 & 5.226 & 2.138 & 1.075 & 0.752 & 0.757 & 0.626 & 1.730 \\
+ECMWF AIFS 0.25$^\circ$ (det.) & 4.974 & 5.814 & 6.785 & 2.722 & 1.362 & 1.031 & 1.172 & 1.024 & 2.071 \\
+Linear EMOS & 2.832 & 3.724 & 4.749 & 1.554 & 0.924 & 0.706 & 0.690 & 0.625 & 1.724 \\
+GBDT All-Brazil (1s, 150k cap) & 3.077 & 4.098 & 5.276 & 1.388 & 0.803 & 0.723 & 0.451 & 0.469 & 1.324 \\
+Rio-Only Specialist (2s) & 2.931 & 3.804 & 4.685 & 1.412 & 0.769 & 0.661 & 0.419 & 0.472 & 1.302 \\
+\bc\ Zero-Shot No-RJ (1s) & \textbf{2.776} & 3.645 & 4.605 & 1.445 & 0.968 & 0.681 & 0.525 & 0.507 & 1.414 \\
+\bc\ All-Brazil Unified (5s) & 2.836 & 3.646 & 4.375 & 1.403 & 0.813 & 0.664 & 0.453 & 0.479 & 1.334 \\
+\bc\ All-Brazil Unified (3s, matched) & 2.832 & \textbf{3.634} & \textbf{4.344} & 1.395 & 0.812 & 0.666 & 0.442 & 0.480 & --- \\
+\textbf{\bc\ + Decoupled LoRA (3s)} & 2.832 & \textbf{3.634} & \textbf{4.344} & \textbf{1.369} & \textbf{0.740} & \textbf{0.659} & \textbf{0.414} & \textbf{0.460} & \textbf{1.290} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+
+\begin{table}[h!]
+\centering
+\caption{\textbf{Zero-shot cross-era audits (2022 and May 2024) and 0--6$\unit{h}$ flow-matching nowcast summary.} Zero gradient steps taken on 2022 or 2024; FGN-64 denotes DeepMind WeatherNext 2\cite{alet2025fgn}. Percentages in parentheses use Formula~C (pooled \% change vs.\ raw baseline). Wilcoxon $P$-values compare frozen \bc\ \texttt{v9} vs.\ raw driver (unless noted).}
+\label{edtab:crossera}
+\sffamily\fontsize{6.8}{8.3}\selectfont
+\setlength{\tabcolsep}{4.6pt}
+\begin{tabular}{@{}l rrrr@{}}
+\toprule
+\textbf{Audit / Metric} & \textbf{Raw baseline} & \textbf{\bc\ \texttt{v8} (3s)} & \textbf{\bc\ \texttt{v9} (5s)} & \textbf{Ref.\ / stats} \\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{a. 2022 WeatherBench 2 (503 INMET stations; 40 paired / 54 full-year sparse weekly dates; rain \& wind only)}} \\
+\midrule
+IFS-50 All-BR rain CRPS ($\mathrm{mm\,d^{-1}}$, $n=13{,}309$) & 2.849 & 2.392 & \textbf{2.380} ($-$16.5\%) & $P = 1.3\times10^{-11}$ (trap.\ $-$11.5\%) \\
+IFS-50 10$\unit{m}$ wind vRMSE ($\mathrm{m\,s^{-1}}$) & 2.217 & 1.622 & \textbf{1.581} ($-$28.7\%) & \texttt{v9} vs.\ \texttt{v8} rain $P=0.17$ \\
+FGN-64 paired rain CRPS ($\mathrm{mm\,d^{-1}}$, 40 dates) & 2.643 & 2.253 & \textbf{2.237} ($-$15.4\%) & $P = 1.8\times10^{-12}$ (trap.\ $-$10.3\%) \\
+FGN-64 full-year rain / mtn $\ge$500$\unit{m}$ & 2.580 / 2.624 & 2.199 / 2.225 & \textbf{2.187 / 2.217} & $-$15.2\% / $-$15.5\% ($P=2.7\times10^{-10}$) \\
+FGN-64 full-year wind vRMSE ($\mathrm{m\,s^{-1}}$) & 2.344 & 1.541 & \textbf{1.496} ($-$36.2\%) & Paired: 2.361$\to$1.509 ($-$36.1\%) \\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{b. Historic May 2024 Rio Grande do Sul flood (12 days, 27 Apr--8 May 2024; 14 mo pre-training; BSS$\ge$50 in parens)}} \\
+\midrule
+South Brazil RS+SC+PR ($n=5{,}570$; AIFS 15.256) & 11.516 ($+$0.119) & \textbf{10.189} ($+$0.188) & 10.409 ($+$0.167) & Blend: 10.222 ($+$0.181); $P=4.9\times10^{-4}$ \\
+RS flood epicenter ($n=3{,}093$; AIFS 19.880) & 15.755 ($+$0.079) & \textbf{13.921} ($+$0.147) & 14.419 ($+$0.112) & Blend: 14.069 ($+$0.133); $P=2.4\times10^{-3}$ \\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{c. Unified 0--6$\unit{h}$ flow-matching nowcast (zero gauge training; PySTEPS\cite{pulkkinen2019pysteps} and RioDiff v4 specialist refs.)}} \\
+\midrule
+Gridded storms ($n=960$, 4 sealed; $\mathrm{mm\,h^{-1}}$) & PySTEPS 0.689 & 0.637 (SSR 0.57) & \textbf{0.622} (SSR 0.32) & RioDiff v4: 0.608 (SSR 1.08) \\
+Raw Rio gauges ($n=79{,}452$; $\mathrm{mm\,h^{-1}}$) & PySTEPS 0.924 & 0.894 (MAE 1.099) & 0.909 (MAE 1.047) & RioDiff v4: 0.850 (BSS$_{50}$ $+$0.050) \\
+PSD$_{4\unit{km}}$ ratio / gauge BSS$\ge$50 & PySTEPS / $-$0.033 & 1.745 / $+$0.019 & 0.317 / $-$0.043 & FSS$_{20/50}$: 0.369/0.119 $\to$ 0.260/0.050 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{12pt}
+
+\begin{table}[h!]
+\centering
+\caption{\textbf{Positioning of \bc\ \texttt{v9} against four landmark machine-learning and hybrid weather prediction papers.} All bibliographic metadata and DOIs verified against publisher records (December 2026). Accelerator-hours are heterogeneous across GPU/TPU generations and are not FLOP-normalized.}
+\label{edtab:lit}
+\sffamily\fontsize{6.5}{8.0}\selectfont
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.35cm} >{\raggedright\arraybackslash}p{2.85cm} >{\raggedright\arraybackslash}p{2.95cm} >{\raggedright\arraybackslash}p{2.75cm} >{\raggedright\arraybackslash}p{2.75cm} >{\raggedright\arraybackslash}p{2.8cm}@{}}
+\toprule
+\textbf{Dimension} & \textbf{GenCast}\newline (Price \emph{et al.}, \emph{Nature} 2025)\cite{price2025gencast} & \textbf{NeuralGCM}\newline (Kochkov \emph{et al.}, \emph{Nature} 2024; \emph{Sci.\ Adv.} 2026)\cite{kochkov2024neuralgcm,yuval2026neuralgcmprecip} & \textbf{Aurora}\newline (Bodnar \emph{et al.}, \emph{Nature} 2025)\cite{bodnar2025aurora} & \textbf{CorrDiff}\newline (Mardani \emph{et al.}, \emph{Commun.\ Earth Environ.} 2025)\cite{mardani2025corrdiff} & \textbf{\bc\ \texttt{v9}}\newline (This work) \\
+\midrule
+Resolution / domain & 0.25$^\circ$ ($\sim$28$\unit{km}$), global & 0.7$^\circ$--2.8$^\circ$ global (precip.\ 2.8$^\circ$) & 0.1$^\circ$--0.4$^\circ$, global & 25$\to$2$\unit{km}$, regional (Taiwan) & 0.25$^\circ$$\to$\textbf{500$\unit{m}$}, continental Brazil \\
+Forecast horizon & 15$\unit{d}$ (12$\unit{h}$ steps) & 15$\unit{d}$ (1--6$\unit{h}$ steps) & 10$\unit{d}$ (6$\unit{h}$ steps) & Instantaneous / diagnostic & \textbf{1--14$\unit{d}$ daily} (+0--6$\unit{h}$ Flow proto.) \\
+Vertical / targets & 13 levels + 6 sfc ($>$80 vars) & 32 sigma levels, 3D primitive eqs. & Multi-level 3D, CAMS, waves & 4 high-res channels (incl.\ refl.) & Surface only (rain, $T_{\max}, T_{\min}, T_{\mathrm{d2m}}, U_{10}, V_{10}$) \\
+Physical layer & None (diffusion GNN) & Global spectral primitive eqs. & None (3D Swin Transformer) & None (U-Net + EDM diffusion) & \textbf{544-mode 2D FFT Smith--Barstad + BL physics} \\
+Training truth & ERA5 (40$\unit{yr}$) & ERA5 (40$\unit{yr}$); IMERG V07 (2026) & $>$1$\unit{M\,h}$ ERA5/HRES/CAMS & 2$\unit{km}$ WRF archives (3$\unit{yr}$) & \textbf{Real gauges ONLY} (661 unique, 18$\unit{mo}$) \\
+Operational input & ERA5 analysis & ERA5 / SST forcing & HRES/ERA5/CAMS analysis & ERA5 (paired) / global NWP & \textbf{Zero-reanalysis 00 UTC IFS/AIFS} \\
+Joint 2D/3D fields & \textbf{Yes} (sharp trajectories) & \textbf{Yes} (stochastic GRF) & Deterministic (MAE) & \textbf{Yes} (32-mem WRF emulator) & Marginal (joint 2D / ECC future work) \\
+Surface calibration & SSR $\approx$ 1 (vs.\ ERA5) & SSR $\approx$ 1 (1.4$^\circ$ ENS) & Deterministic (no SSR) & Open calibration noted & \textbf{SSR 0.89--0.99} (daily); 0.32 (0--6$\unit{h}$ Flow) \\
+Training compute$^\dagger$ & $\sim$3,840 TPUv5-h (5$\unit{d}\times$32) & $\sim$129k TPUv5-h (est.) & $\sim$13k A100-h (2.5$\unit{wk}\times$32) & 2k--21.5k GPU-h (orig.) & \textbf{0.187 A100-h} (11.2$\unit{min}$ last mile) \\
+Plug-in cross-model & Standalone & Standalone & Standalone (rollout LoRA) & Coupled to WRF domain & \textbf{Yes} (zero-shot on 2022 FGN-64) \\
+Verification protocol & Global grid vs.\ ERA5 & Global grid + 21-yr OOS & $>$13k ISD stations (global) & Holdout years vs.\ WRF & \textbf{173 sealed days + 4-fold unseen-state CV} \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}\raggedright{\fontsize{5.8}{7.0}\selectfont $^\dagger$Approximate published accelerator-hours across distinct hardware classes and task scopes (global synoptic integration vs.\ regional WRF emulation vs.\ point/pixel physics last mile).}
+\end{table}
+
+\end{document}

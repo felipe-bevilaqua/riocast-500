@@ -1,0 +1,131 @@
+# Reference Unified Diff Patch for Future BrasilCast-500 v10 Physics & Verification Fixes
+# NOTE: NOT applied to `main` so archived v9 checkpoints remain 100% reproducible.
+# Apply on a new `v10` branch before launching a fresh Colab A100 retrain.
+
+--- a/ml/train_eval_brasilcast500.py
++++ b/ml/train_eval_brasilcast500.py
+@@ -292,9 +292,10 @@ def build_all_brazil_dataset(full_spectrum: bool = False) -> tuple[dict, Station
+             z500_m = np.where(np.isfinite(ai_z500[sel]), ai_z500[sel], 5860.0)
+             sw_m = np.where(np.isfinite(ai_sw[sel]), np.clip(ai_sw[sel], 0.0, 450.0), 210.0)
+-            tcc_m = np.where(np.isfinite(ai_tcc[sel]), np.clip(ai_tcc[sel], 0.0, 1.0), 0.5)
+-            if np.nanmax(tcc_m) > 1.5:  # handle 0..100 % scale if present
+-                tcc_m = np.clip(tcc_m / 100.0, 0.0, 1.0)
++            # FIX #1 (Reviewer #1): rescale 0..100% TCC BEFORE clipping to [0, 1]!
++            tcc_raw = ai_tcc[sel].astype(np.float32)
++            if np.isfinite(tcc_raw).any() and np.nanmax(tcc_raw) > 1.5:
++                tcc_raw = tcc_raw / 100.0
++            tcc_m = np.where(np.isfinite(tcc_raw), np.clip(tcc_raw, 0.0, 1.0), 0.5)
+ 
+             dz_air = np.clip(z850_m - z925_m, 250.0, 1600.0)
+@@ -768,14 +769,14 @@ def train_infer_gbdt(ds: dict, tr_idx: np.ndarray, va_idx: np.ndarray, te_idx: n
+     X_te = X_all[te_idx]
+     out: dict[str, np.ndarray] = {}
+ 
+-    # Subsample rain training if >180k rows to keep HistGBR snappy (~30s total)
++    # FIX #5 (Reviewer #2): train GBDT on 100% of rows with early stopping (no 150k cap)
+     rng = np.random.default_rng(42)
+     rm_tr = tr_idx[np.isfinite(ds["y_rain"][tr_idx])]
+-    if len(rm_tr) > 150000:
+-        rm_tr = rng.choice(rm_tr, size=150000, replace=False)
+     Xr, yr = X_all[rm_tr], ds["y_rain"][rm_tr]
+     yr_log = np.log1p(np.maximum(0.0, yr))
+ 
+-    m_rm = HistGradientBoostingRegressor(max_iter=150, learning_rate=0.06, max_leaf_nodes=31, min_samples_leaf=80, l2_regularization=3.0, random_state=42).fit(Xr, yr)
++    m_rm = HistGradientBoostingRegressor(max_iter=350, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=80, l2_regularization=3.0, early_stopping=True, n_iter_no_change=20, random_state=42).fit(Xr, yr)
+@@ -793,8 +794,6 @@ def train_infer_gbdt(ds: dict, tr_idx: np.ndarray, va_idx: np.ndarray, te_idx: n
+     for v in CONT_VARS:
+         vm_tr = tr_idx[np.isfinite(ds[f"y_{v}"][tr_idx])]
+         vm_va = va_idx[np.isfinite(ds[f"y_{v}"][va_idx])]
+-        if len(vm_tr) > 150000:
+-            vm_tr = rng.choice(vm_tr, size=150000, replace=False)
+         base_tr = ds[f"{v}_cands"][vm_tr, 0]
+@@ -802,7 +801,7 @@ def train_infer_gbdt(ds: dict, tr_idx: np.ndarray, va_idx: np.ndarray, te_idx: n
+         base_te = ds[f"{v}_cands"][te_idx, 0]
+ 
+-        reg = HistGradientBoostingRegressor(max_iter=160, learning_rate=0.06, max_leaf_nodes=31, min_samples_leaf=60, l2_regularization=3.0, random_state=42).fit(X_all[vm_tr], ds[f"y_{v}"][vm_tr] - base_tr)
++        reg = HistGradientBoostingRegressor(max_iter=350, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=60, l2_regularization=3.0, early_stopping=True, n_iter_no_change=20, random_state=42).fit(X_all[vm_tr], ds[f"y_{v}"][vm_tr] - base_tr)
+@@ -1064,8 +1063,8 @@ def main() -> None:
+     wd = 1.5e-3 if scale_up else 1e-3
+     phys_lr_m = 5.0 if scale_up else 1.0
+     seeds_full = (42, 137, 2026, 777, 999) if scale_up else (42, 137, 2026)
+-    seeds_ab = (42, 137, 2026) if scale_up else (42, 137)
++    # FIX #4 (Reviewer #2): match ablation and LoRA seed counts to full 5-seed ensemble
++    seeds_ab = seeds_full
+     full_spec = scale_up
+
+--- a/physics/brasil_nh_diff.py
++++ b/physics/brasil_nh_diff.py
+@@ -154,8 +154,10 @@ class SpectralOrographicPDE(nn.Module):
+         denom = denom_hw * denom_tc * denom_tf
+ 
+         # Moist uplift sensitivity factor C_w (mm/day per m/s vertical velocity)
+-        # rho_s (~1.15 kg/m^3) * qv * 86400 s/day -> ~1000 * qv (mm/d per m/s) * moist_factor
+-        cw = (cw_scale * 1150.0 * qv * rh * phi_over).view(B, 1, 1)
++        # FIX #2a (Reviewer #1): 1.15 kg/m^3 * 86400 s/day = 99,360 (mm/day per m/s per kg/kg)!
++        # Previous 1150.0 omitted the 86.4x unit conversion factor (forcing cw_scale/u_scale to upper bounds).
++        # Apply physical condensation efficiency (e.g. cw_scale in [0.05, 1.0], centered ~0.3-0.5) in v10.
++        cw = (cw_scale * 99360.0 * qv * rh * phi_over).view(B, 1, 1)
+         numer = torch.complex(torch.zeros_like(sigma), cw * sigma) * h_hat
+         # Zero DC wavenumber cleanly
+         p_hat = numer / (denom + 1e-9)
+@@ -167,14 +169,16 @@ class SpectralOrographicPDE(nn.Module):
+         # Evaluate at center pixel AND 3x3 smoothed center (handles slight gauge/ridge offset)
+         p_signed_c = p_wave_2d[:, c, c]
+         p_signed_3x3 = p_wave_2d[:, c - 1 : c + 2, c - 1 : c + 2].mean(dim=(1, 2))
+-        p_orog_pos = F.softplus(p_signed_3x3, beta=1.0)
+-        p_shadow_neg = F.softplus(-p_signed_3x3, beta=1.0)
++        # FIX #2b (Reviewer #1): eliminate the ln(2)=0.693 mm/d softplus(0) floor per scale (1.386 mm/d total on flatlands!)
++        # Use zero-anchored smooth positive part: 0.5 * (x + sqrt(x^2 + eps^2) - eps)
++        p_orog_pos = 0.5 * (p_signed_3x3 + torch.sqrt(p_signed_3x3 ** 2 + 0.04) - 0.2)
++        p_shadow_neg = 0.5 * (-p_signed_3x3 + torch.sqrt(p_signed_3x3 ** 2 + 0.04) - 0.2)
+ 
+         # Low-Froude blocked upwind slope forcing at center pixel
+         dh_dx = (h_patch[:, c, c + 1] - h_patch[:, c, c - 1]) / (2.0 * self.dx_m)
+         dh_dy = (h_patch[:, c + 1, c] - h_patch[:, c - 1, c]) / (2.0 * self.dx_m)
+         w_local = U * dh_dx + V * dh_dy  # m/s terrain-forced vertical velocity
+-        p_blocked = phi_block * 600.0 * qv * rh * F.softplus(w_local, beta=4.0)
++        w_pos = 0.5 * (w_local + torch.sqrt(w_local ** 2 + 1e-4) - 0.01)
++        p_blocked = phi_block * 99360.0 * 0.5 * qv * rh * w_pos
+ 
+@@ -391,7 +395,8 @@ class BrasilNHDiffCore(nn.Module):
+             bl["shelter_500"] * 3.0,
+             bl["shelter_2km"] * 3.0,
+             bl["wind_exposure"],
+-            bl["foehn_idx"] / 2.0 + bl["solar_aspect"],
++            bl["foehn_idx"] / 2.0,     # FIX #3 (Reviewer #1): separate channel (OUT_DIM 19 -> 20)
++            bl["solar_aspect"],
+         ], dim=-1)
+ 
+@@ -429,6 +434,8 @@ class BrasilNHDiffCore(nn.Module):
+                 pde.raw_tau_f.fill_(val * 0.85)  # break algebraic symmetry cleanly!
+                 pde.raw_hw.fill_(val)
+                 pde.raw_frc.fill_(val)
+                 pde.raw_moist_red.fill_(val)
++                pde.raw_cw_scale.fill_(val)    # FIX #6 (Reviewer #1): perturb cw_scale and u_scale too!
++                pde.raw_u_scale.fill_(val)
+             self.bl_pde.raw_lapse_alpha.fill_(val)
+@@ -617,13 +624,14 @@ def forward_brasil_nh_fast(
+         )
+-        cw = (cw_scale * 1150.0 * qv * rh * phi_over).view(B, 1, 1)
++        cw = (cw_scale * 99360.0 * qv * rh * phi_over).view(B, 1, 1)
+         p_hat = (torch.complex(torch.zeros_like(sigma), cw * sigma) * h_hat_b) / (denom + 1e-9)
+         p_hat[:, 0, 0] = 0.0
+ 
+         # Exact inverse 2D Fourier evaluation at 3x3 station center!
+         p_signed = (p_hat * bank.w_c3x3.unsqueeze(0)).real.sum(dim=(1, 2)).clamp(-40.0, 80.0)
+-        p_pos = F.softplus(p_signed, beta=1.0).clamp(0.0, 80.0)
+-        p_neg = F.softplus(-p_signed, beta=1.0).clamp(0.0, 40.0)
++        p_pos = (0.5 * (p_signed + torch.sqrt(p_signed ** 2 + 0.04) - 0.2)).clamp(0.0, 80.0)
++        p_neg = (0.5 * (-p_signed + torch.sqrt(p_signed ** 2 + 0.04) - 0.2)).clamp(0.0, 40.0)
+         w_loc = U * dhdx_b + V * dhdy_b
+-        p_blk = (phi_block * 600.0 * qv * rh * F.softplus(w_loc, beta=4.0)).clamp(0.0, 40.0)
++        w_pos = 0.5 * (w_loc + torch.sqrt(w_loc ** 2 + 1e-4) - 0.01)
++        p_blk = (phi_block * 99360.0 * 0.5 * qv * rh * w_pos).clamp(0.0, 40.0)
+         return p_signed, p_pos, p_neg, p_blk, (phi_over * w_loc).clamp(-3.0, 3.0), torch.log1p(Fr), phi_block, N * 100.0
+@@ -676,7 +684,8 @@ def forward_brasil_nh_fast(
+         sh5 * 3.0, sh2 * 3.0, wind_exp,
+-        foehn / 2.0 + solar_asp,
++        foehn / 2.0,
++        solar_asp,
+     ], dim=-1)
++    # Remember to update BrasilNHDiffCore.OUT_DIM = 20 and retrain v10 from scratch!
