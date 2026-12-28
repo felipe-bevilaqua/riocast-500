@@ -284,12 +284,12 @@ def render_fig4() -> None:
     mean_lat = 0.5 * (float(lats[0]) + float(lats[-1]))
     aspect = 1.0 / np.cos(np.deg2rad(abs(mean_lat)))
 
-    # Native 500 m zoom slice: 16 x 24 exact 500 m cells (~8.1 km x 12.1 km)
-    # covering Tijuca Massif (874 m), Lagoa, Ipanema, Copacabana & Pedra da Gavea
-    zj0 = int(np.argmin(np.abs(lats - (-23.012))))
-    zj1 = zj0 + 16
-    zi0 = int(np.argmin(np.abs(lons - (-43.318))))
-    zi1 = zi0 + 24
+    # Native 500 m zoom slice: 13 x 20 exact 500 m cells (~6.5 km x 10.0 km)
+    # covering Tijuca Massif (874 m), Lagoa & Ipanema/Copacabana — ~3.6 mm per cell!
+    zj0 = int(np.argmin(np.abs(lats - (-23.005))))
+    zj1 = zj0 + 13
+    zi0 = int(np.argmin(np.abs(lons - (-43.305))))
+    zi1 = zi0 + 20
     z_lats = lats[zj0:zj1]
     z_lons = lons[zi0:zi1]
     z_extent = [
@@ -301,14 +301,25 @@ def render_fig4() -> None:
     z_bc_u = bc_u10[zj0:zj1, zi0:zi1]
     z_bc_v = bc_v10[zj0:zj1, zi0:zi1]
     z_bc_spd = bc_spd[zj0:zj1, zi0:zi1]
-    z_ifs_u = ifs_u10[zj0:zj1, zi0:zi1]
-    z_ifs_v = ifs_v10[zj0:zj1, zi0:zi1]
-    z_ifs_spd = ifs_spd[zj0:zj1, zi0:zi1]
+
+    # West-East 500 m topographic cross-section A -> B (lat = -22.9494, 93 native 500 m pixels = 46.3 km)
+    # Slices Pedra Branca -> Jacarepagua Valley -> Tijuca Massif -> Guanabara Bay
+    tr_j = 42
+    tr_lat = float(lats[tr_j])
+    tr_i0 = int(np.argmin(np.abs(lons - (-43.58))))
+    tr_i1 = int(np.argmin(np.abs(lons - (-43.12))))
+    tr_lons = lons[tr_i0:tr_i1]
+    tr_xkm = (tr_lons - tr_lons[0]) * 111.32 * np.cos(np.deg2rad(abs(tr_lat)))
+    tr_elev = elev[tr_j, tr_i0:tr_i1]
+    tr_bc_rain = bc_rain[tr_j, tr_i0:tr_i1]
+    tr_ifs_rain = ifs_rain[tr_j, tr_i0:tr_i1]
+    tr_bc_spd = bc_spd[tr_j, tr_i0:tr_i1]
+    tr_ifs_spd = ifs_spd[tr_j, tr_i0:tr_i1]
 
     bot_pos = outer[1].get_position(fig)
-    h_gap = 0.036
-    h_top_pad = 0.015
-    h_bot_pad = 0.008
+    h_gap = 0.038
+    h_top_pad = 0.014
+    h_bot_pad = 0.010
     map_h_frac = (bot_pos.height - 2.0 * h_gap - h_top_pad - h_bot_pad) / 3.0
     map_h_in = map_h_frac * fig_h
     geo_wh_ratio = (extent[1] - extent[0]) / ((extent[3] - extent[2]) * aspect)
@@ -337,7 +348,7 @@ def render_fig4() -> None:
     cax_cd = fig.add_axes([x0_right + map_w_frac + cbar_pad, y0_r1, cbar_w, map_h_frac])
     cax_e = fig.add_axes([x0_left + map_w_frac + cbar_pad, y0_r2, cbar_w, map_h_frac])
     cax_f = fig.add_axes([x0_right + map_w_frac + cbar_pad, y0_r2, cbar_w, map_h_frac])
-    cax_gh = fig.add_axes([x0_right + map_w_frac + cbar_pad, y0_r3, cbar_w, map_h_frac])
+    cax_h = fig.add_axes([x0_right + map_w_frac + cbar_pad, y0_r3, cbar_w, map_h_frac])
 
     def _style_map(ax: mpl.axes.Axes, show_y: bool, show_x: bool) -> None:
         ax.set_aspect(aspect)
@@ -362,10 +373,21 @@ def render_fig4() -> None:
             ax.set_yticklabels([])
         ax.tick_params(length=2.0, width=0.5, pad=1.6)
 
-    # Panel c: Raw 0.25° 51-Mem IFS ENS rain
+    # Panel c: Raw 0.25° 51-Mem IFS ENS rain WITH explicit 0.25° (~28 km) coarse grid boxes!
+    rain_vmin, rain_vmax = 14.0, 30.0
     ax_c.imshow(
         ifs_rain, origin="lower", extent=extent, cmap="YlGnBu",
-        vmin=0.0, vmax=30.0, interpolation="nearest", rasterized=True, zorder=1,
+        vmin=rain_vmin, vmax=rain_vmax, interpolation="nearest", rasterized=True, zorder=1,
+    )
+    # Overlay true 0.25° (~28 km) IFS native grid boundaries (only ~6 boxes cover all of Greater Rio!)
+    for gx_ifs in (-43.75, -43.50, -43.25, -43.00):
+        ax_c.axvline(gx_ifs, color="#1E293B", lw=0.95, ls="--", alpha=0.72, zorder=4)
+    for gy_ifs in (-23.00, -22.75):
+        ax_c.axhline(gy_ifs, color="#1E293B", lw=0.95, ls="--", alpha=0.72, zorder=4)
+    ax_c.text(
+        -43.625, -22.645, "0.25° (~28 km) IFS cells",
+        ha="center", va="center", fontsize=4.5, fontweight="bold", color="#0F172A", zorder=7,
+        bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="#1E293B", lw=0.40, alpha=0.92),
     )
     _style_map(ax_c, show_y=True, show_x=False)
     ax_c.set_title(
@@ -374,27 +396,38 @@ def render_fig4() -> None:
     )
     panel_label(ax_c, "c", x=-0.12, y=1.03)
 
-    # Panel d: BrasilCast-500 v9 500 m rain + observed Rio gauges
+    # Panel d: BrasilCast-500 v9 500 m rain (focused 14-30 mm/d contrast) + gauges + A-B transect
     im_d = ax_d.imshow(
         bc_rain, origin="lower", extent=extent, cmap="YlGnBu",
-        vmin=0.0, vmax=30.0, interpolation="nearest", rasterized=True, zorder=1,
+        vmin=rain_vmin, vmax=rain_vmax, interpolation="nearest", rasterized=True, zorder=1,
     )
     valid_rg = np.isfinite(rg_obs)
     ax_d.scatter(
         rg_lons[valid_rg], rg_lats[valid_rg], c=rg_obs[valid_rg],
-        cmap="YlGnBu", vmin=0.0, vmax=30.0, s=8.0,
+        cmap="YlGnBu", vmin=rain_vmin, vmax=rain_vmax, s=7.8,
         edgecolors="#111111", linewidths=0.35, zorder=5,
     )
+    # Mark A -> B cross-section transect line (plotted in panel g)
+    ax_d.plot([tr_lons[0], tr_lons[-1]], [tr_lat, tr_lat], color="#FF2A4B", lw=1.15, ls="--", zorder=6)
+    for lbl_ab, x_ab, y_ab, ha_ab in [
+        ("A", tr_lons[0] - 0.010, tr_lat, "right"),
+        ("B", tr_lons[-1] + 0.014, tr_lat, "left"),
+    ]:
+        ax_d.text(
+            x_ab, y_ab, lbl_ab, fontsize=4.8, fontweight="bold", color="#B91C1C",
+            ha=ha_ab, va="center", zorder=8,
+            bbox=dict(boxstyle="round,pad=0.10", fc="white", ec="#FF2A4B", lw=0.45, alpha=0.94),
+        )
     _style_map(ax_d, show_y=False, show_x=False)
     ax_d.set_title(
-        f"BrasilCast-500 v9 rain ({n_seeds}s LoRA) ({int(valid_rg.sum())}/{len(rg_obs)} gauges reporting)",
+        f"BrasilCast-500 v9 500 m rain ({int(valid_rg.sum())}/{len(rg_obs)} gauges) + A–B",
         loc="left", fontsize=5.45, pad=3.0,
     )
     km10_deg = 10.0 / (111.32 * np.cos(np.deg2rad(abs(mean_lat))))
     sb_x0, sb_y0 = -43.765, -23.105
     ax_d.add_patch(plt.Rectangle(
         (sb_x0 - 0.015, sb_y0 - 0.017), km10_deg + 0.030, 0.056,
-        facecolor="white", alpha=0.86, edgecolor="#999999", lw=0.3, zorder=6,
+        facecolor="white", alpha=0.88, edgecolor="#999999", lw=0.3, zorder=6,
     ))
     ax_d.plot([sb_x0, sb_x0 + km10_deg], [sb_y0, sb_y0], color="#111111", lw=1.30, zorder=7)
     ax_d.plot([sb_x0, sb_x0], [sb_y0 - 0.006, sb_y0 + 0.006], color="#111111", lw=0.75, zorder=7)
@@ -419,60 +452,61 @@ def render_fig4() -> None:
         ha="center", va="bottom", fontsize=4.8, fontweight="bold", color=PALETTE["bc9"],
     )
 
-    cb_cd = fig.colorbar(im_d, cax=cax_cd)
+    cb_cd = fig.colorbar(im_d, cax=cax_cd, extend="min")
     cb_cd.set_label("Daily rain (mm d$^{-1}$) [c, d]", fontsize=5.2, labelpad=2.5)
-    cb_cd.set_ticks([0, 6, 12, 18, 24, 30])
+    cb_cd.set_ticks([14, 18, 22, 26, 30])
     cb_cd.ax.tick_params(labelsize=4.9, width=0.5, length=1.8, pad=1.6)
     cb_cd.outline.set_linewidth(0.5)
 
-    # Panel e: BrasilCast-500 v9 500 m Tmin
+    # Panel e: BrasilCast-500 v9 500 m Tmin (tightened 16.0-19.2 °C contrast so massifs pop!)
     im_e = ax_e.imshow(
         bc_tmin, origin="lower", extent=extent, cmap="RdYlBu_r",
-        vmin=15.0, vmax=19.5, interpolation="nearest", rasterized=True, zorder=1,
+        vmin=16.0, vmax=19.2, interpolation="nearest", rasterized=True, zorder=1,
     )
+    ax_e.plot([tr_lons[0], tr_lons[-1]], [tr_lat, tr_lat], color="#1E293B", lw=0.85, ls="--", alpha=0.75, zorder=5)
     _style_map(ax_e, show_y=True, show_x=True)
-    ax_e.set_title("BrasilCast-500 v9  500 m $T_{\\mathrm{min}}$ (200, 600 m contours)",
-                   loc="left", fontsize=5.5, pad=3.0)
-    for txt, tx, ty in [("Pedra Branca", -43.476, -22.931), ("Tijuca", -43.299, -22.949)]:
+    ax_e.set_title("BrasilCast-500 v9  500 m $T_{\\mathrm{min}}$ (tight 16–19.2 °C scale)",
+                   loc="left", fontsize=5.45, pad=3.0)
+    for txt, tx, ty in [("Pedra Branca", -43.476, -22.905), ("Tijuca", -43.285, -22.905)]:
         ax_e.text(
             tx, ty, txt, fontsize=4.1, fontweight="bold", color="#1A1A1A",
             ha="center", va="center", zorder=6,
-            bbox=dict(boxstyle="round,pad=0.10", fc="white", ec="none", alpha=0.72),
+            bbox=dict(boxstyle="round,pad=0.10", fc="white", ec="none", alpha=0.78),
         )
     panel_label(ax_e, "e", x=-0.12, y=1.03)
 
-    cb_e = fig.colorbar(im_e, cax=cax_e)
+    cb_e = fig.colorbar(im_e, cax=cax_e, extend="min")
     cb_e.set_label("$T_{\\mathrm{min}}$ (°C)", fontsize=5.2, labelpad=2.2)
-    cb_e.set_ticks([15, 16, 17, 18, 19])
+    cb_e.set_ticks([16, 17, 18, 19])
     cb_e.ax.tick_params(labelsize=4.9, width=0.5, length=1.8, pad=1.6)
     cb_e.outline.set_linewidth(0.5)
 
-    # Panel f: Full Greater Rio 500 m 10 m Wind speed + decimated arrows (5.5 km stride) + zoom box
+    # Panel f: Full Greater Rio 500 m 10 m Wind speed (vivid viridis!) + 5.5 km arrows + zoom box
+    wind_vmin, wind_vmax = 1.4, 3.4
     im_f = ax_f.imshow(
-        bc_spd, origin="lower", extent=extent, cmap="cividis",
-        vmin=1.2, vmax=3.5, interpolation="nearest", rasterized=True, zorder=1,
+        bc_spd, origin="lower", extent=extent, cmap="viridis",
+        vmin=wind_vmin, vmax=wind_vmax, interpolation="nearest", rasterized=True, zorder=1,
     )
     step = 11
     gx, gy = np.meshgrid(lons[::step], lats[::step])
     qu = ax_f.quiver(
         gx, gy, bc_u10[::step, ::step], bc_v10[::step, ::step],
-        color="white", scale=26.0, width=0.0040, headwidth=3.6, headlength=4.2,
-        headaxislength=3.6, alpha=0.92, zorder=4,
+        color="white", scale=26.0, width=0.0038, headwidth=3.5, headlength=4.0,
+        headaxislength=3.5, alpha=0.90, zorder=4,
     )
-    qu.set_path_effects([pe.withStroke(linewidth=1.0, foreground="#1E293B", alpha=0.55)])
-    # Dashed crimson zoom box highlighting the 8.1 x 12.1 km Tijuca-Zona Sul native 500 m window
+    qu.set_path_effects([pe.withStroke(linewidth=0.95, foreground="#0F172A", alpha=0.55)])
     ax_f.add_patch(plt.Rectangle(
         (z_extent[0], z_extent[2]), z_extent[1] - z_extent[0], z_extent[3] - z_extent[2],
-        facecolor="none", edgecolor="#FF2A4B", lw=1.15, ls="--", zorder=7,
+        facecolor="none", edgecolor="#FF2A4B", lw=1.25, ls="--", zorder=7,
     ))
     ax_f.text(
-        z_extent[1] + 0.018, z_extent[2] - 0.012, "Zoom (g, h)",
-        fontsize=4.5, fontweight="bold", color="#B91C1C", ha="left", va="top", zorder=8,
-        bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="#FF2A4B", lw=0.45, alpha=0.92),
+        z_extent[1] + 0.016, z_extent[2] - 0.010, "500 m\nZoom (h)",
+        fontsize=4.4, fontweight="bold", color="#B91C1C", ha="left", va="top", zorder=8,
+        bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="#FF2A4B", lw=0.45, alpha=0.94),
     )
     _style_map(ax_f, show_y=False, show_x=True)
-    ax_f.set_title("BrasilCast-500 v9  500 m wind (arrows at 5.5 km stride)",
-                   loc="left", fontsize=5.45, pad=3.0)
+    ax_f.set_title("BrasilCast-500 v9  500 m wind (basin arrows: 5.5 km stride)",
+                   loc="left", fontsize=5.4, pad=3.0)
     pill_x0, pill_y0, pill_w, pill_h = -43.780, -23.122, 0.148, 0.068
     ax_f.add_patch(plt.Rectangle(
         (pill_x0, pill_y0), pill_w, pill_h,
@@ -493,131 +527,170 @@ def render_fig4() -> None:
     )
     panel_label(ax_f, "f", x=-0.08, y=1.03)
 
-    cb_f = fig.colorbar(im_f, cax=cax_f)
+    cb_f = fig.colorbar(im_f, cax=cax_f, extend="both")
     cb_f.set_label("10 m wind (m s$^{-1}$)", fontsize=5.2, labelpad=2.5)
-    cb_f.set_ticks([1.5, 2.0, 2.5, 3.0, 3.5])
+    cb_f.set_ticks([1.5, 2.0, 2.5, 3.0, 3.4])
     cb_f.ax.tick_params(labelsize=4.9, width=0.5, length=1.8, pad=1.6)
     cb_f.outline.set_linewidth(0.5)
 
     # ------------------------------------------------------------------
-    # Row 3 (g, h): Native 500 m grid zoom (Tijuca Massif & Zona Sul)
-    # 16 x 24 exact 500 m cells = 8.1 x 12.1 km (< 1/6 of a single 0.25 deg IFS cell!)
+    # Panel g: 46.3 km West->East 500 m Topographic Cross-Section (A -> B)
+    # 93 native 500 m cells slicing Pedra Branca -> Jacarepagua -> Tijuca -> Guanabara Bay!
     # ------------------------------------------------------------------
-    def _style_zoom(ax: mpl.axes.Axes, show_y: bool) -> None:
-        ax.set_aspect(aspect)
-        ax.set_xlim(z_extent[0], z_extent[1])
-        ax.set_ylim(z_extent[2], z_extent[3])
-        for sp in ("top", "right", "bottom", "left"):
-            ax.spines[sp].set_visible(True)
-            ax.spines[sp].set_linewidth(0.75)
-            ax.spines[sp].set_edgecolor("#B91C1C")
-        ax.contour(z_lons, z_lats, z_land, levels=[0.5], colors=["#0F172A"], linewidths=0.72, zorder=4)
-        ax.contour(z_lons, z_lats, z_elev, levels=[200.0, 400.0, 600.0],
-                   colors=["#1E293B"], linestyles=[":", "--", "-"],
-                   linewidths=[0.42, 0.48, 0.58], alpha=0.88, zorder=4)
-        ax.set_xticks([-43.30, -43.27, -43.24, -43.21])
-        ax.set_yticks([-23.00, -22.97, -22.94])
-        ax.set_xticklabels(["43.30°W", "43.27°W", "43.24°W", "43.21°W"], fontsize=5.0)
-        if show_y:
-            ax.set_yticklabels(["23.00°S", "22.97°S", "22.94°S"], fontsize=5.0)
-        else:
-            ax.set_yticklabels([])
-        ax.tick_params(length=2.0, width=0.5, pad=1.6)
+    # Terrain silhouette mapped cleanly onto bottom 38% of left axis
+    ax_g_el = ax_g.twinx()
+    ax_g_el.set_zorder(1)
+    ax_g.set_zorder(3)
+    ax_g.patch.set_visible(False)
+    ax_g_el.fill_between(tr_xkm, 0.0, tr_elev, color="#CBD5E1", alpha=0.82, zorder=1)
+    ax_g_el.plot(tr_xkm, tr_elev, color="#64748B", lw=0.65, zorder=2)
+    ax_g_el.set_ylim(0.0, 2350.0)
+    ax_g_el.set_yticks([])
+    for sp in ("top", "right", "bottom", "left"):
+        ax_g_el.spines[sp].set_visible(False)
 
-    # Panel g: Raw 0.25° IFS ENS wind in the exact same 8.1 x 12.1 km Tijuca-Zona Sul box
-    ax_g.imshow(
-        z_ifs_spd, origin="lower", extent=z_extent, cmap="cividis",
-        vmin=1.2, vmax=3.5, interpolation="nearest", rasterized=True, zorder=1,
+    # Show 0.25° IFS cell boundaries along transect (only TWO boundaries across 46.3 km!)
+    ifs_bnd_xs = []
+    for gx_ifs in (-43.50, -43.25):
+        x_b = (gx_ifs - tr_lons[0]) * 111.32 * np.cos(np.deg2rad(abs(tr_lat)))
+        if 0.0 < x_b < tr_xkm[-1]:
+            ax_g.axvline(x_b, color="#D97706", lw=0.80, ls=":", alpha=0.88, zorder=2)
+            ifs_bnd_xs.append(x_b)
+    if ifs_bnd_xs:
+        ax_g.text(
+            ifs_bnd_xs[0] - 0.6, 30.8, "0.25° IFS\ncell edge",
+            ha="right", va="top", fontsize=3.8, fontweight="bold", color="#B45309", zorder=7,
+        )
+
+    # Rain curves (left axis: mm/d)
+    l_ifs_r, = ax_g.plot(tr_xkm, tr_ifs_rain, color=PALETTE["ifs"], lw=1.05, ls="--", zorder=4, label="IFS 0.25° rain")
+    l_bc_r, = ax_g.plot(tr_xkm, tr_bc_rain, color=PALETTE["bc9"], lw=1.35, zorder=5, label="BrasilCast 500 m rain")
+    # Real observed rain gauges within +-2.4 km of transect A-B
+    rg_tr = np.isfinite(rg_obs) & (np.abs(rg_lats - tr_lat) <= 0.022) & (rg_lons >= tr_lons[0]) & (rg_lons <= tr_lons[-1])
+    rg_xkm = (rg_lons[rg_tr] - tr_lons[0]) * 111.32 * np.cos(np.deg2rad(abs(tr_lat)))
+    sc_rg = ax_g.scatter(rg_xkm, rg_obs[rg_tr], s=11.0, color="#0F172A", edgecolors="white", lw=0.35, zorder=6, label="Gauges (±2.4 km)")
+
+    # Secondary right axis for 10 m Wind speed along the SAME A->B transect!
+    ax_g_w = ax_g.twinx()
+    ax_g_w.set_zorder(4)
+    l_ifs_w, = ax_g_w.plot(tr_xkm, tr_ifs_spd, color="#B45309", lw=0.85, ls=":", zorder=4, label="IFS 0.25° wind")
+    l_bc_w, = ax_g_w.plot(tr_xkm, tr_bc_spd, color="#0D9488", lw=1.15, zorder=5, label="BrasilCast 500 m wind")
+    ax_g_w.set_ylim(1.25, 3.85)
+    ax_g_w.set_yticks([1.5, 2.0, 2.5, 3.0, 3.5])
+    ax_g_w.tick_params(axis="y", labelsize=4.8, colors="#0F766E", length=1.8, width=0.5, pad=1.4)
+    ax_g_w.set_ylabel("10 m wind (m s$^{-1}$)", fontsize=5.1, color="#0F766E", labelpad=2.0)
+    ax_g_w.spines["top"].set_visible(False)
+    ax_g_w.spines["left"].set_visible(False)
+    ax_g_w.spines["right"].set_color("#0F766E")
+    ax_g_w.spines["right"].set_linewidth(0.55)
+
+    # Label physical landmarks on the terrain profile
+    for t_lbl, tx_k, ty_r in [
+        ("Pedra Branca\n(638 m)", 10.6, 10.5),
+        ("Jacarepaguá", 20.2, 10.0),
+        ("Tijuca\n(619 m)", 33.2, 10.5),
+        ("Bay", 44.3, 10.4),
+    ]:
+        ax_g.text(tx_k, ty_r, t_lbl, ha="center", va="bottom", fontsize=4.15, fontweight="bold", color="#334155", zorder=7)
+
+    ax_g.set_xlim(0.0, float(tr_xkm[-1]))
+    ax_g.set_ylim(9.8, 32.8)
+    ax_g.set_yticks([12, 18, 24, 30])
+    ax_g.set_xticks([0, 10, 20, 30, 40])
+    ax_g.set_xticklabels(["0 (A)", "10", "20", "30", "40 km (B)"], fontsize=4.9)
+    ax_g.tick_params(axis="y", labelsize=4.8, colors=PALETTE["bc9"], length=1.8, width=0.5, pad=1.4)
+    ax_g.tick_params(axis="x", length=1.8, width=0.5, pad=1.4)
+    ax_g.set_ylabel("Rain (mm d$^{-1}$)", fontsize=5.1, color=PALETTE["bc9"], labelpad=2.0)
+    ax_g.spines["top"].set_visible(False)
+    ax_g.spines["right"].set_visible(False)
+    ax_g.spines["left"].set_color(PALETTE["bc9"])
+    ax_g.yaxis.grid(True, color="#E2E8F0", lw=0.35)
+    ax_g.legend(
+        handles=[l_bc_r, l_ifs_r, sc_rg, l_bc_w, l_ifs_w],
+        loc="upper right", ncol=2, fontsize=4.05, frameon=True,
+        facecolor="white", edgecolor="#CBD5E1", framealpha=0.94,
+        handlelength=1.35, handletextpad=0.32, columnspacing=0.55, borderpad=0.22,
     )
-    gi_y, gi_x = [4, 11], [4, 12, 19]
-    igx, igy = np.meshgrid(z_lons[gi_x], z_lats[gi_y])
-    qu_g = ax_g.quiver(
-        igx, igy, z_ifs_u[np.ix_(gi_y, gi_x)], z_ifs_v[np.ix_(gi_y, gi_x)],
-        color="white", scale=15.0, width=0.0055, headwidth=3.6, headlength=4.2,
-        headaxislength=3.6, alpha=0.95, zorder=5,
-    )
-    qu_g.set_path_effects([pe.withStroke(linewidth=1.1, foreground="#1E293B", alpha=0.60)])
-    ax_g.text(
-        0.50, 0.94, "8.1 × 12.1 km zoom (< 1/6 of one 0.25° IFS cell)\n2.14–2.33 m s$^{-1}$ | direction span 2.7°",
-        transform=ax_g.transAxes, ha="center", va="top", fontsize=4.55, fontweight="bold",
-        color="#111827", zorder=8,
-        bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="#94A3B8", lw=0.4, alpha=0.92),
-    )
-    _style_zoom(ax_g, show_y=True)
-    ax_g.set_title("Zoom (Tijuca–Zona Sul): raw 0.25° IFS ENS wind",
-                   loc="left", fontsize=5.45, pad=3.0)
+    ax_g.set_title("500 m cross-section A→B (93 pixels vs. 2 IFS cells; 22.95°S)",
+                   loc="left", fontsize=5.35, pad=3.0)
     panel_label(ax_g, "g", x=-0.12, y=1.03)
 
-    # Panel h: BrasilCast-500 v9 NATIVE 500 m GRID (step = 1: EVERY 500 m cell & vector!)
+    # ------------------------------------------------------------------
+    # Panel h: Ultra-Crisp Native 500 m Grid Zoom (13 x 20 = 260 big cells!)
+    # 6.5 x 10.0 km over Tijuca Massif (874 m) -> Lagoa -> Ipanema, step = 1
+    # ------------------------------------------------------------------
     im_h = ax_h.imshow(
-        z_bc_spd, origin="lower", extent=z_extent, cmap="cividis",
-        vmin=1.2, vmax=3.5, interpolation="nearest", rasterized=True, zorder=1,
+        z_bc_spd, origin="lower", extent=z_extent, cmap="viridis",
+        vmin=wind_vmin, vmax=wind_vmax, interpolation="nearest", rasterized=True, zorder=1,
     )
-    # Explicit 500 m x 500 m grid cell mesh lines
+    # Explicit 500 m x 500 m grid cell squares
     x_edges = np.linspace(z_extent[0], z_extent[1], len(z_lons) + 1)
     y_edges = np.linspace(z_extent[2], z_extent[3], len(z_lats) + 1)
     for xe in x_edges:
-        ax_h.axvline(xe, color="white", lw=0.24, alpha=0.42, zorder=2)
+        ax_h.axvline(xe, color="white", lw=0.28, alpha=0.45, zorder=2)
     for ye in y_edges:
-        ax_h.axhline(ye, color="white", lw=0.24, alpha=0.42, zorder=2)
+        ax_h.axhline(ye, color="white", lw=0.28, alpha=0.45, zorder=2)
 
-    # EVERY SINGLE native 500 m vector (step = 1: 16 x 24 = 384 arrows!)
+    # Clean, non-crowded step=1 wind vectors centered inside EVERY 500 m cell!
     zgx, zgy = np.meshgrid(z_lons, z_lats)
     qu_h = ax_h.quiver(
         zgx, zgy, z_bc_u, z_bc_v,
-        color="white", pivot="mid", scale=42.0, width=0.0029,
-        headwidth=3.2, headlength=3.8, headaxislength=3.3, alpha=0.96, zorder=5,
+        color="white", pivot="mid", scale=50.0, width=0.0026,
+        headwidth=3.2, headlength=3.6, headaxislength=3.2, alpha=0.96, zorder=5,
     )
-    qu_h.set_path_effects([pe.withStroke(linewidth=0.80, foreground="#0F172A", alpha=0.68)])
+    qu_h.set_path_effects([pe.withStroke(linewidth=0.95, foreground="#0F172A", alpha=0.82)])
+
+    ax_h.contour(z_lons, z_lats, z_land, levels=[0.5], colors=["#0F172A"], linewidths=0.80, zorder=4)
+    ax_h.contour(z_lons, z_lats, z_elev, levels=[200.0, 400.0, 600.0],
+                 colors=["#F8FAFC"], linestyles=[":", "--", "-"],
+                 linewidths=[0.45, 0.55, 0.65], alpha=0.85, zorder=4)
 
     for txt, lx, ly in [("Tijuca (874 m)", -43.285, -22.958), ("Lagoa", -43.214, -22.971)]:
         ax_h.text(
-            lx, ly, txt, fontsize=4.2, fontweight="bold", color="#111827",
+            lx, ly, txt, fontsize=4.3, fontweight="bold", color="#0F172A",
             ha="center", va="center", zorder=8,
-            bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="#334155", lw=0.32, alpha=0.86),
+            bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="#334155", lw=0.35, alpha=0.88),
         )
 
-    # Explicit 2 km scale bar subdivided into four 500 m cells (generous white backdrop)
+    # Explicit 2 km scale bar subdivided into four 500 m cells
     km2_deg = 2.0 / (111.32 * np.cos(np.deg2rad(abs(mean_lat))))
     m500_deg = km2_deg / 4.0
-    zsb_x0, zsb_y0 = z_extent[0] + 0.0055, z_extent[2] + 0.0065
-    box_w = max(km2_deg + 0.012, 0.044)
+    zsb_x0, zsb_y0 = z_extent[0] + 0.0045, z_extent[2] + 0.0052
+    box_w = max(km2_deg + 0.010, 0.036)
     ax_h.add_patch(plt.Rectangle(
-        (zsb_x0 - 0.003, zsb_y0 - 0.0032), box_w, 0.0135,
+        (zsb_x0 - 0.0025, zsb_y0 - 0.0026), box_w, 0.0112,
         facecolor="white", alpha=0.92, edgecolor="#475569", lw=0.35, zorder=8,
     ))
-    bar_x0 = zsb_x0 + 0.5 * (box_w - 0.006 - km2_deg)
+    bar_x0 = zsb_x0 + 0.5 * (box_w - 0.005 - km2_deg)
     ax_h.plot([bar_x0, bar_x0 + km2_deg], [zsb_y0, zsb_y0], color="#0F172A", lw=1.25, zorder=9)
     for k_t in range(5):
         xt = bar_x0 + k_t * m500_deg
-        th_t = 0.0018 if k_t in (0, 2, 4) else 0.0011
+        th_t = 0.0015 if k_t in (0, 2, 4) else 0.0009
         ax_h.plot([xt, xt], [zsb_y0 - th_t, zsb_y0 + th_t], color="#0F172A", lw=0.7, zorder=9)
-    ax_h.text(zsb_x0 - 0.003 + 0.5 * box_w, zsb_y0 + 0.0024, "2 km (4 × 500 m)",
+    ax_h.text(zsb_x0 - 0.0025 + 0.5 * box_w, zsb_y0 + 0.0020, "2 km (4 × 500 m)",
               ha="center", va="bottom", fontsize=4.35, fontweight="bold", color="#0F172A", zorder=9)
 
-    _style_zoom(ax_h, show_y=False)
-    ax_h.set_title("Native 500 m grid (step = 1: 1 vector / 500 m cell; 30.5° turning)",
-                   loc="left", fontsize=5.35, pad=3.0)
-    panel_label(ax_h, "h", x=-0.08, y=1.03)
+    ax_h.set_aspect(aspect)
+    ax_h.set_xlim(z_extent[0], z_extent[1])
+    ax_h.set_ylim(z_extent[2], z_extent[3])
+    for sp in ("top", "right", "bottom", "left"):
+        ax_h.spines[sp].set_visible(True)
+        ax_h.spines[sp].set_linewidth(0.80)
+        ax_h.spines[sp].set_edgecolor("#B91C1C")
+    ax_h.set_xticks([-43.30, -43.27, -43.24, -43.21])
+    ax_h.set_yticks([-23.00, -22.97, -22.95])
+    ax_h.set_xticklabels(["43.30°W", "43.27°W", "43.24°W", "43.21°W"], fontsize=4.9)
+    ax_h.set_yticklabels(["23.00°S", "22.97°S", "22.95°S"], fontsize=4.9)
+    ax_h.tick_params(length=2.0, width=0.5, pad=1.5)
+    ax_h.set_title("Native 500 m zoom: 13 × 20 cells, 1 vector / cell (6.5 × 10 km)",
+                   loc="left", fontsize=5.30, pad=3.0)
+    panel_label(ax_h, "h", x=-0.12, y=1.03)
 
-    # Bridge arrow g -> h
-    mid_y_gh = y0_r3 + map_h_frac * 0.50
-    fig.add_artist(FancyArrowPatch(
-        (mid_x_l, mid_y_gh), (mid_x_r, mid_y_gh),
-        transform=fig.transFigure,
-        arrowstyle="-|>,head_length=3.0,head_width=2.0",
-        color="#B91C1C", lw=0.95, zorder=10,
-    ))
-    fig.text(
-        0.5 * (mid_x_l + mid_x_r), mid_y_gh + 0.010, "Native 500 m\n16 × 24 cells\n(step = 1)",
-        ha="center", va="bottom", fontsize=4.65, fontweight="bold", color="#B91C1C",
-    )
-
-    cb_gh = fig.colorbar(im_h, cax=cax_gh)
-    cb_gh.set_label("10 m wind (m s$^{-1}$) [g, h]", fontsize=5.2, labelpad=2.5)
-    cb_gh.set_ticks([1.5, 2.0, 2.5, 3.0, 3.5])
-    cb_gh.ax.tick_params(labelsize=4.9, width=0.5, length=1.8, pad=1.6)
-    cb_gh.outline.set_linewidth(0.5)
+    cb_h = fig.colorbar(im_h, cax=cax_h, extend="both")
+    cb_h.set_label("10 m wind (m s$^{-1}$) [h]", fontsize=5.2, labelpad=2.5)
+    cb_h.set_ticks([1.5, 2.0, 2.5, 3.0, 3.4])
+    cb_h.ax.tick_params(labelsize=4.9, width=0.5, length=1.8, pad=1.6)
+    cb_h.outline.set_linewidth(0.5)
 
     save_nature_fig(fig, "fig4", pad_inches=0.035)
 
