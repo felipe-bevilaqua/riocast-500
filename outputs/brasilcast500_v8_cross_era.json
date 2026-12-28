@@ -1,0 +1,542 @@
+{
+  "exp5a_may2024_rs_flood": {
+    "south_brazil_RS_SC_PR": {
+      "rain": {
+        "IFS_ENS_51_Fair": {
+          "n_obs": 5570,
+          "obs_mean": 18.982,
+          "crps": 11.516,
+          "mae": 15.226,
+          "bias": -6.353,
+          "bss_1": 0.4051,
+          "bss_5": 0.3667,
+          "bss_15": 0.3091,
+          "auc_15": 0.8496,
+          "bss_30": 0.2009,
+          "bss_50": 0.1187,
+          "auc_50": 0.792
+        },
+        "AIFS_025": {
+          "n_obs": 5570,
+          "obs_mean": 18.982,
+          "crps": 15.256,
+          "mae": 15.256,
+          "bias": -4.735
+        },
+        "BrasilCast500_ZeroShot": {
+          "n_obs": 5570,
+          "obs_mean": 18.982,
+          "crps": 10.189,
+          "mae": 14.413,
+          "bias": -5.673,
+          "bss_1": 0.4091,
+          "bss_5": 0.4038,
+          "bss_15": 0.3642,
+          "bss_30": 0.2611,
+          "bss_50": 0.1876,
+          "auc_15": 0.8711,
+          "auc_50": 0.8449
+        }
+      },
+      "cont": {
+        "tmax": {
+          "IFS_ENS_51_Fair": {
+            "n_obs": 6293,
+            "crps": 1.666,
+            "mae": 2.333,
+            "rmse": 3.036,
+            "bias": -0.985,
+            "ssr": 0.711
+          },
+          "AIFS_025": {
+            "n_obs": 6293,
+            "crps": 2.545,
+            "mae": 2.545,
+            "rmse": 3.711,
+            "bias": -1.334
+          },
+          "BrasilCast500_ZeroShot": {
+            "n_obs": 6293,
+            "crps": 1.478,
+            "mae": 2.125,
+            "rmse": 2.945,
+            "bias": -0.836,
+            "ssr": 0.962
+          }
+        },
+        "tmin": {
+          "IFS_ENS_51_Fair": {
+            "n_obs": 6293,
+            "crps": 1.071,
+            "mae": 1.463,
+            "rmse": 1.956,
+            "bias": -0.015,
+            "ssr": 0.965
+          },
+          "AIFS_025": {
+            "n_obs": 6293,
+            "crps": 1.869,
+            "mae": 1.869,
+            "rmse": 2.613,
+            "bias": 0.415
+          },
+          "BrasilCast500_ZeroShot": {
+            "n_obs": 6293,
+            "crps": 1.183,
+            "mae": 1.681,
+            "rmse": 2.343,
+            "bias": -0.725,
+            "ssr": 0.797
+          }
+        },
+        "td2m": {
+          "IFS_ENS_51_Fair": {
+            "n_obs": 5890,
+            "crps": 0.963,
+            "mae": 1.388,
+            "rmse": 1.906,
+            "bias": -0.675,
+            "ssr": 0.937
+          },
+          "AIFS_025": {
+            "n_obs": 5890,
+            "crps": 1.376,
+            "mae": 1.376,
+            "rmse": 2.164,
+            "bias": -0.31
+          },
+          "BrasilCast500_ZeroShot": {
+            "n_obs": 5890,
+            "crps": 0.932,
+            "mae": 1.334,
+            "rmse": 1.921,
+            "bias": -0.685,
+            "ssr": 0.896
+          }
+        },
+        "u10": {
+          "IFS_ENS_51_Fair": {
+            "n_obs": 6003,
+            "crps": 0.749,
+            "mae": 0.968,
+            "rmse": 1.285,
+            "bias": -0.138,
+            "ssr": 0.746
+          },
+          "AIFS_025": {
+            "n_obs": 6003,
+            "crps": 1.02,
+            "mae": 1.02,
+            "rmse": 1.396,
+            "bias": -0.057
+          },
+          "BrasilCast500_ZeroShot": {
+            "n_obs": 6003,
+            "crps": 0.611,
+            "mae": 0.832,
+            "rmse": 1.141,
+            "bias": 0.057,
+            "ssr": 0.952
+          }
+        },
+        "v10": {
+          "IFS_ENS_51_Fair": {
+            "n_obs": 6003,
+            "crps": 1.066,
+            "mae": 1.346,
+            "rmse": 1.804,
+            "bias": -0.374,
+            "ssr": 0.63
+          },
+          "AIFS_025": {
+            "n_obs": 6003,
+            "crps": 1.497,
+            "mae": 1.497,
+            "rmse": 2.007,
+            "bias": -0.467
+          },
+          "BrasilCast500_ZeroShot": {
+            "n_obs": 6003,
+            "crps": 0.827,
+            "mae": 1.127,
+            "rmse": 1.564,
+            "bias": 0.162,
+            "ssr": 0.688
+          }
+        }
+      }
+    },
+    "rio_grande_do_sul_epicenter": {
+      "rain": {
+        "IFS_ENS_51_Fair": {
+          "n_obs": 3093,
+          "obs_mean": 26.615,
+          "crps": 15.755,
+          "mae": 20.663,
+          "bias": -8.95,
+          "bss_1": 0.3621,
+          "bss_5": 0.3675,
+          "bss_15": 0.2613,
+          "auc_15": 0.8204,
+          "bss_30": 0.1521,
+          "bss_50": 0.0794,
+          "auc_50": 0.742
+        },
+        "AIFS_025": {
+          "n_obs": 3093,
+          "obs_mean": 26.615,
+          "crps": 19.88,
+          "mae": 19.88,
+          "bias": -9.111
+        },
+        "BrasilCast500_ZeroShot": {
+          "n_obs": 3093,
+          "obs_mean": 26.615,
+          "crps": 13.921,
+          "mae": 19.513,
+          "bias": -8.854,
+          "bss_1": 0.3831,
+          "bss_5": 0.4091,
+          "bss_15": 0.3187,
+          "bss_30": 0.2169,
+          "bss_50": 0.1471,
+          "auc_15": 0.8421,
+          "auc_50": 0.7912
+        }
+      },
+      "cont": {
+        "tmax": {
+          "IFS_ENS_51_Fair": {
+            "n_obs": 3144,
+            "crps": 1.688,
+            "mae": 2.373,
+            "rmse": 3.105,
+            "bias": -0.784,
+            "ssr": 0.746
+          },
+          "AIFS_025": {
+            "n_obs": 3144,
+            "crps": 2.605,
+            "mae": 2.605,
+            "rmse": 3.786,
+            "bias": -1.147
+          },
+          "BrasilCast500_ZeroShot": {
+            "n_obs": 3144,
+            "crps": 1.605,
+            "mae": 2.297,
+            "rmse": 3.175,
+            "bias": -0.67,
+            "ssr": 0.975
+          }
+        },
+        "tmin": {
+          "IFS_ENS_51_Fair": {
+            "n_obs": 3144,
+            "crps": 1.181,
+            "mae": 1.638,
+            "rmse": 2.22,
+            "bias": -0.187,
+            "ssr": 1.023
+          },
+          "AIFS_025": {
+            "n_obs": 3144,
+            "crps": 2.213,
+            "mae": 2.213,
+            "rmse": 3.122,
+            "bias": 0.316
+          },
+          "BrasilCast500_ZeroShot": {
+            "n_obs": 3144,
+            "crps": 1.42,
+            "mae": 1.998,
+            "rmse": 2.81,
+            "bias": -0.913,
+            "ssr": 0.724
+          }
+        },
+        "td2m": {
+          "IFS_ENS_51_Fair": {
+            "n_obs": 2955,
+            "crps": 1.08,
+            "mae": 1.597,
+            "rmse": 2.259,
+            "bias": -0.877,
+            "ssr": 0.945
+          },
+          "AIFS_025": {
+            "n_obs": 2955,
+            "crps": 1.619,
+            "mae": 1.619,
+            "rmse": 2.641,
+            "bias": -0.643
+          },
+          "BrasilCast500_ZeroShot": {
+            "n_obs": 2955,
+            "crps": 1.116,
+            "mae": 1.592,
+            "rmse": 2.344,
+            "bias": -0.87,
+            "ssr": 0.808
+          }
+        },
+        "u10": {
+          "IFS_ENS_51_Fair": {
+            "n_obs": 2939,
+            "crps": 0.777,
+            "mae": 1.034,
+            "rmse": 1.35,
+            "bias": 0.017,
+            "ssr": 0.83
+          },
+          "AIFS_025": {
+            "n_obs": 2939,
+            "crps": 1.113,
+            "mae": 1.113,
+            "rmse": 1.513,
+            "bias": 0.105
+          },
+          "BrasilCast500_ZeroShot": {
+            "n_obs": 2939,
+            "crps": 0.666,
+            "mae": 0.913,
+            "rmse": 1.231,
+            "bias": 0.35,
+            "ssr": 0.945
+          }
+        },
+        "v10": {
+          "IFS_ENS_51_Fair": {
+            "n_obs": 2939,
+            "crps": 1.0,
+            "mae": 1.323,
+            "rmse": 1.719,
+            "bias": 0.148,
+            "ssr": 0.793
+          },
+          "AIFS_025": {
+            "n_obs": 2939,
+            "crps": 1.538,
+            "mae": 1.538,
+            "rmse": 1.993,
+            "bias": -0.032
+          },
+          "BrasilCast500_ZeroShot": {
+            "n_obs": 2939,
+            "crps": 0.831,
+            "mae": 1.159,
+            "rmse": 1.563,
+            "bias": 0.461,
+            "ssr": 0.763
+          }
+        }
+      }
+    }
+  },
+  "exp5b_wb2_2022_fgn64_vs_ifs50": {
+    "driver_IFS_ENS_50": {
+      "all_brazil_rain_raw": {
+        "n_obs": 13309,
+        "obs_mean": 3.737,
+        "crps": 2.849,
+        "mae": 4.033,
+        "bias": 0.195,
+        "bss_1": 0.0734,
+        "bss_5": 0.1602,
+        "bss_15": 0.1512,
+        "auc_15": 0.8516,
+        "bss_30": 0.1552,
+        "bss_50": 0.1168,
+        "auc_50": 0.6977
+      },
+      "all_brazil_rain_brasilcast500_zs": {
+        "n_obs": 13309,
+        "obs_mean": 3.737,
+        "crps": 2.392,
+        "mae": 3.862,
+        "bias": -0.028,
+        "bss_1": 0.3749,
+        "bss_5": 0.2899,
+        "bss_15": 0.2061,
+        "bss_30": 0.17,
+        "bss_50": 0.1319,
+        "auc_15": 0.8888,
+        "auc_50": 0.907
+      },
+      "paired_bc500_vs_raw": {
+        "n_days": 40,
+        "mean_diff": -0.4658,
+        "ci95_lo": -0.6189,
+        "ci95_hi": -0.2258,
+        "rel_pct": -15.85,
+        "p_value": 3.637978807091713e-12
+      },
+      "mountain_ge500m_raw": {
+        "n_obs": 5746,
+        "obs_mean": 3.881,
+        "crps": 2.802,
+        "mae": 3.956,
+        "bias": 0.178,
+        "bss_1": 0.1179,
+        "bss_5": 0.1881,
+        "bss_15": 0.1885,
+        "auc_15": 0.8622,
+        "bss_30": 0.2205,
+        "bss_50": 0.2201,
+        "auc_50": 0.7751
+      },
+      "mountain_ge500m_brasilcast500_zs": {
+        "n_obs": 5746,
+        "obs_mean": 3.881,
+        "crps": 2.32,
+        "mae": 3.82,
+        "bias": 0.053,
+        "bss_1": 0.4108,
+        "bss_5": 0.3207,
+        "bss_15": 0.251,
+        "bss_30": 0.2237,
+        "bss_50": 0.2277,
+        "auc_15": 0.9006,
+        "auc_50": 0.938
+      },
+      "wind_vrmse_raw": 2.217,
+      "wind_vrmse_brasilcast500_zs": 1.622
+    },
+    "driver_DeepMind_FGN_64_WeatherNext2_Paired": {
+      "all_brazil_rain_raw": {
+        "n_obs": 13309,
+        "obs_mean": 3.737,
+        "crps": 2.643,
+        "mae": 3.6,
+        "bias": -0.144,
+        "bss_1": 0.1963,
+        "bss_5": 0.2435,
+        "bss_15": 0.2097,
+        "auc_15": 0.8679,
+        "bss_30": 0.183,
+        "bss_50": 0.1621,
+        "auc_50": 0.7664
+      },
+      "all_brazil_rain_brasilcast500_zs": {
+        "n_obs": 13309,
+        "obs_mean": 3.737,
+        "crps": 2.253,
+        "mae": 3.521,
+        "bias": -0.264,
+        "bss_1": 0.434,
+        "bss_5": 0.3514,
+        "bss_15": 0.2549,
+        "bss_30": 0.2036,
+        "bss_50": 0.1586,
+        "auc_15": 0.9046,
+        "auc_50": 0.9238
+      },
+      "paired_bc500_vs_raw": {
+        "n_days": 40,
+        "mean_diff": -0.3996,
+        "ci95_lo": -0.5359,
+        "ci95_hi": -0.1837,
+        "rel_pct": -14.59,
+        "p_value": 1.8189894035458565e-12
+      },
+      "mountain_ge500m_raw": {
+        "n_obs": 5746,
+        "obs_mean": 3.881,
+        "crps": 2.611,
+        "mae": 3.583,
+        "bias": -0.059,
+        "bss_1": 0.2428,
+        "bss_5": 0.252,
+        "bss_15": 0.2357,
+        "auc_15": 0.8749,
+        "bss_30": 0.2438,
+        "bss_50": 0.2833,
+        "auc_50": 0.8283
+      },
+      "mountain_ge500m_brasilcast500_zs": {
+        "n_obs": 5746,
+        "obs_mean": 3.881,
+        "crps": 2.205,
+        "mae": 3.517,
+        "bias": -0.077,
+        "bss_1": 0.4613,
+        "bss_5": 0.3645,
+        "bss_15": 0.2857,
+        "bss_30": 0.2494,
+        "bss_50": 0.2682,
+        "auc_15": 0.9103,
+        "auc_50": 0.9434
+      },
+      "wind_vrmse_raw": 2.361,
+      "wind_vrmse_brasilcast500_zs": 1.551
+    },
+    "driver_DeepMind_FGN_64_WeatherNext2": {
+      "all_brazil_rain_raw": {
+        "n_obs": 18046,
+        "obs_mean": 3.664,
+        "crps": 2.58,
+        "mae": 3.51,
+        "bias": -0.144,
+        "bss_1": 0.2114,
+        "bss_5": 0.2557,
+        "bss_15": 0.2114,
+        "auc_15": 0.8663,
+        "bss_30": 0.173,
+        "bss_50": 0.136,
+        "auc_50": 0.7483
+      },
+      "all_brazil_rain_brasilcast500_zs": {
+        "n_obs": 18046,
+        "obs_mean": 3.664,
+        "crps": 2.199,
+        "mae": 3.431,
+        "bias": -0.242,
+        "bss_1": 0.441,
+        "bss_5": 0.3586,
+        "bss_15": 0.2507,
+        "bss_30": 0.1964,
+        "bss_50": 0.1537,
+        "auc_15": 0.903,
+        "auc_50": 0.9279
+      },
+      "paired_bc500_vs_raw": {
+        "n_days": 54,
+        "mean_diff": -0.3909,
+        "ci95_lo": -0.5177,
+        "ci95_hi": -0.2081,
+        "rel_pct": -14.68,
+        "p_value": 1.6256984569330967e-10
+      },
+      "mountain_ge500m_raw": {
+        "n_obs": 7788,
+        "obs_mean": 3.931,
+        "crps": 2.624,
+        "mae": 3.583,
+        "bias": -0.118,
+        "bss_1": 0.2611,
+        "bss_5": 0.2764,
+        "bss_15": 0.2527,
+        "auc_15": 0.8773,
+        "bss_30": 0.2192,
+        "bss_50": 0.212,
+        "auc_50": 0.7908
+      },
+      "mountain_ge500m_brasilcast500_zs": {
+        "n_obs": 7788,
+        "obs_mean": 3.931,
+        "crps": 2.225,
+        "mae": 3.523,
+        "bias": -0.09,
+        "bss_1": 0.4738,
+        "bss_5": 0.3823,
+        "bss_15": 0.2899,
+        "bss_30": 0.2389,
+        "bss_50": 0.2366,
+        "auc_15": 0.9102,
+        "auc_50": 0.9444
+      },
+      "wind_vrmse_raw": 2.344,
+      "wind_vrmse_brasilcast500_zs": 1.541
+    }
+  }
+}

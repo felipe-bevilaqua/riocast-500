@@ -1,8 +1,48 @@
-# RioCast-500 v6 (*Nature* Edition)
+# BrasilCast-500 v8 / RioCast-500 (*Nature* Edition)
 
-**Physics-Guided Multi-Variable Probabilistic Weather Forecasting (`Rain, Tmax, Tmin, Td2m, 10 m Wind`), Conditional Residual Diffusion Nowcasting, 500 m Sub-Kilometer Orographic Modeling, and 3D Non-Hydrostatic Microclimate Simulation for Rio de Janeiro & Brazil.**
+**Unified Differentiable-Physics 500 m Continental Probabilistic Weather Forecasting (`Rain, Tmax, Tmin, Td2m, 10 m Wind`, Leads `1 h – 14 Days`) Across All 26 Brazilian States & 6 Biomes — Benchmarked Against 51-Member `ECMWF IFS ENS`, `ECMWF AIFS`, Google DeepMind 64-Member `WeatherNext 2 (FGN)`, `EMOS`, `GBDT`, and `PySTEPS`.**
 
-RioCast-500 unifies four physics-informed engines across every forecasting horizon—from **0–6 h stochastic convective diffusion nowcasting** (`RioDiffNowcast-500`) to **0–30 h 500 m urban/mountain microclimate modeling** (`RioNH-500` C++20 HEVI + `RioPhysNetV2`) to **1–14 day calibrated probabilistic precipitation & 500 m orographic point-gauge forecasting** (`RioRain-14D v4` & `RioPointOroNet v5`) to **1–14 day multi-variable `Tmax, Tmin, Heatwave, Td2m & 10 m Wind`** (`RioAtmos-14D v6`)—verified under an **airtight three-way purged chronological + 5-fold double out-of-sample spatial validation protocol** ([VALIDATION_PROTOCOL.md](VALIDATION_PROTOCOL.md)) across **CPTEC/INPE MERGE**, **Alerta Rio** (`33` gauges), **CEMADEN** (`80` gauges), **INMET** (`15` RJ/SP stations), and **NOAA METAR** observations.
+---
+
+## Flagship Breakthroughs: `BrasilCast-500 v8` (All-Brazil 667 Stations, Differentiable Physics & World-Champion Audits)
+
+`BrasilCast-500 v8` consolidates our v4–v7 Rio suite into a **single unified differentiable-physics continental model** ([`physics/brasil_nh_diff.py`](physics/brasil_nh_diff.py) + [`ml/brasilcast_500.py`](ml/brasilcast_500.py) + [`nowcast/brasilcast_nowcast_v8.py`](nowcast/brasilcast_nowcast_v8.py)) evaluated strictly out-of-sample across **667 physical weather stations** (`548` official INMET AWS spanning `2–1,716 m` across `26` states & `6` biomes + `119` Greater Rio rain gauges) under **14-day purged chronological splits**, **4-fold state-disjoint continental block-spatial CV**, **zero reanalysis inputs**, and exact **Fair CRPS**:
+
+### 1. Continental 6-Variable Sweep & The Spatial-Memorization Discovery (Leads `1–14 d`, `n = 57,618` Sealed Test Rows)
+| Target (CRPS ↓) | `AIFS 0.25°` | `51-Mem IFS ENS` *(Fair)* | `Linear EMOS` | `GBDT` *(In-State)* | **`BrasilCast-500` (Full)** | **`GBDT` (Unseen States)** | **`BrasilCast-500` (Unseen States)** | Unseen-State vs. `GBDT` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Rain (mm/d)** | 4.208 | 2.905 | 2.514 | 2.686 | **2.492** (`-14.1%`) | 2.648 | **2.518** (`-13.3%`) | **`-5.17%`** *(p=0.0027)* |
+| **`Tmax` (°C)** | 1.953 | 1.512 | 1.254 | 1.162 | **1.151** (`-23.7%`) | 1.211 | **1.166** (`-22.9%`) | **`-3.80%`** *(p=1.6e-5)* |
+| **`Tmin` (°C)** | 1.797 | 1.312 | 1.040 | 0.909 | **0.925** (`-29.7%`) | 0.990 | **0.965** (`-26.4%`) | **`-2.39%`** *(p=0.029)* |
+| **`Td2m` (°C)** | 1.441 | 1.099 | 0.941 | 0.858 | **0.900** (`-18.2%`) | 0.988 | **0.938** (`-14.6%`) | **`-4.99%`** *(p=1.6e-7)* |
+| **`U10` (m/s)** | 1.144 | 0.854 | 0.667 | 0.443 | **0.511** (`-40.2%`) | 0.551 | **0.544** (`-36.3%`) | **`-1.29%`** *(p=0.14)* |
+| **`V10` (m/s)** | 0.935 | 0.689 | 0.618 | 0.423 | **0.464** (`-32.7%`) | 0.499 | **0.491** (`-28.7%`) | **`-1.70%`** *(p=2.4e-4)* |
+
+- **Scientific Discovery:** On seen stations, `GBDT` memorizes static station exposure fingerprints (`lat, elev, prominence`); under **strict 4-fold unseen-state spatial CV** (true 500 m unmonitored grid downscaling), `GBDT` suffers a **`2.0×–3.4×` larger spatial generalization collapse**, and **`BrasilCast-500` sweeps all 6 of 6 variables**.
+- **End-to-End Learned `BrasilNH-Diff` Physics Constants:** $\tau_c = \tau_f = 1{,}832\text{–}1{,}886\,\mathrm{s}$, $H_w = 2{,}631\text{–}2{,}700\,\mathrm{m}$, $\mathrm{Fr}_c = 1.12\text{–}1.13$, $L_{\text{sea}} = 11.4\,\mathrm{km}$, $U_{\text{mix}} = 4.65\,\mathrm{m/s}$; beats `Static-DEM-Only` with high significance across all 4 boundary-layer variables (`Tmin p=0.0016`, `Td2m p=9.9e-6`, `U10 p=4.4e-5`, `V10 p=4.2e-9`).
+
+![BrasilCast-500 v8 Continental Verification](docs/figures/nature_fig8_brasilcast500_continental.png)
+
+### 2. Continental Generalist Beats Local Specialist (Even Zero-Shot!) & Unified 0–6 h Rectified Flow-Matching
+- **Rio 119 Physical Rain Gauges (Leads 1–14 d):** `51-Mem IFS ENS = 3.332` -> `GBDT = 3.288` -> `Rio-Only Specialist = 3.164` -> **`Zero-Shot No-RJ = 2.979`** (**beats Rio-Only by `-5.8%` without seeing a single RJ station!**) -> **`All-Brazil Unified = 2.902 mm/d`** (`-12.9%` vs. IFS ENS; **`4.429` vs. `5.236` (`-15.4%`) on High Peaks `>= 200 m`**).
+- **Rio Metro INMET Atmosphere:** `All-Brazil + Rio LoRA Adapter` delivers the top Rio microclimate (`Tmax 1.448`, `Tmin 0.856`, `Td2m 0.648`, `Wind vRMSE 1.319 m/s`).
+- **0–6 h Spectral-PDE + 3-Step Correlated Rectified Flow-Matching (`nowcast/brasilcast_nowcast_v8.py`):** `CRPS = 0.637 mm/h` on 4 sealed storms (`-7.6%` vs. 16-member Stochastic `PySTEPS 0.689`) and **`0.894 mm/h`** across `79,452` independent raw hourly Rio gauge-hours (`-3.2%` vs. `PySTEPS 0.924`, `-22.6%` vs. `IFS 1.155`).
+
+![BrasilCast-500 v8 Differentiable Physics & Rio 4-Way Ablation](docs/figures/nature_fig9_diffphys_and_rio4way.png)
+
+### 3. Zero-Shot Cross-Era Transfer Against World Champions (`0` Gradient Steps on 2022 or 2024!)
+- **May 2024 Rio Grande do Sul Catastrophic Flood (`14` months prior):** Frozen `BrasilCast-500` cuts 51-member `IFS ENS` Rain CRPS by **`-11.6%`** (`15.755 -> 13.921 mm/d` at RS epicenter; `11.516 -> 10.189` across RS/SC/PR) and **nearly doubles extreme `>= 50 mm/d` flood-warning `BSS` (`0.079 -> 0.147`, `+85%`)**.
+- **Full-Year 2022 WeatherBench 2 (`3` years prior, `503` Brazilian stations):** Frozen `BrasilCast-500` transfers **plug-and-play onto Google DeepMind's 64-member `WeatherNext 2 (FGN)`** (zero FGN training!), cutting DeepMind FGN's own Rain CRPS by **`-14.7%`** (`2.580 -> 2.199 mm/d`; Paired `2.643 -> 2.253` vs. `IFS-50 2.849`) and 10 m Wind `vRMSE` by **`-34.3%`** (`2.344 -> 1.541 m/s`).
+
+![BrasilCast-500 v8 Zero-Shot Cross-Era World-Champion Audit](docs/figures/nature_fig10_world_champions_cross_era.png)
+
+> Full manuscript: [outputs/brasilcast500_v8_nature_manuscript.md](outputs/brasilcast500_v8_nature_manuscript.md) | Colab A100 companion notebook: [notebooks/BrasilCast500_v8_Nature_Colab_A100.ipynb](notebooks/BrasilCast500_v8_Nature_Colab_A100.ipynb)
+
+---
+
+## Previous Milestone Archive: RioCast-500 v4–v7 (*Nature* Edition)
+
+RioCast-500 unified four physics-informed engines across every forecasting horizon—from **0–6 h stochastic convective diffusion nowcasting** (`RioDiffNowcast-500`) to **0–30 h 500 m urban/mountain microclimate modeling** (`RioNH-500` C++20 HEVI + `RioPhysNetV2`) to **1–14 day calibrated probabilistic precipitation & 500 m orographic point-gauge forecasting** (`RioRain-14D v4` & `RioPointOroNet v5`) to **1–14 day multi-variable `Tmax, Tmin, Heatwave, Td2m & 10 m Wind`** (`RioAtmos-14D v6`)—verified under an **airtight three-way purged chronological + 5-fold double out-of-sample spatial validation protocol** ([VALIDATION_PROTOCOL.md](VALIDATION_PROTOCOL.md)) across **CPTEC/INPE MERGE**, **Alerta Rio** (`33` gauges), **CEMADEN** (`80` gauges), **INMET** (`15` RJ/SP stations), and **NOAA METAR** observations.
 
 ---
 
