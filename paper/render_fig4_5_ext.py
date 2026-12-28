@@ -23,6 +23,7 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 import matplotlib.patheffects as pe
+from matplotlib.colors import LightSource, TwoSlopeNorm
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch, FancyArrowPatch
 
@@ -284,12 +285,12 @@ def render_fig4() -> None:
     mean_lat = 0.5 * (float(lats[0]) + float(lats[-1]))
     aspect = 1.0 / np.cos(np.deg2rad(abs(mean_lat)))
 
-    # Native 500 m zoom slice: 13 x 20 exact 500 m cells (~6.5 km x 10.0 km)
-    # covering Tijuca Massif (874 m), Lagoa & Ipanema/Copacabana — ~3.6 mm per cell!
-    zj0 = int(np.argmin(np.abs(lats - (-23.005))))
-    zj1 = zj0 + 13
-    zi0 = int(np.argmin(np.abs(lons - (-43.305))))
-    zi1 = zi0 + 20
+    # Native 500 m zoom slice: 16 x 24 exact 500 m cells (~8.0 km x 12.0 km, <1/6 of one 0.25° IFS cell)
+    # Centered on Tijuca Massif (874 m), Barra/Jacarepagua gap jet, leeward wake & Zona Sul coast!
+    zj0 = int(np.argmin(np.abs(lats - (-23.000))))
+    zj1 = zj0 + 16
+    zi0 = int(np.argmin(np.abs(lons - (-43.330))))
+    zi1 = zi0 + 24
     z_lats = lats[zj0:zj1]
     z_lons = lons[zi0:zi1]
     z_extent = [
@@ -298,9 +299,9 @@ def render_fig4() -> None:
     ]
     z_elev = elev[zj0:zj1, zi0:zi1]
     z_land = land[zj0:zj1, zi0:zi1]
-    z_bc_u = bc_u10[zj0:zj1, zi0:zi1]
-    z_bc_v = bc_v10[zj0:zj1, zi0:zi1]
-    z_bc_spd = bc_spd[zj0:zj1, zi0:zi1]
+    z_du = bc_u10[zj0:zj1, zi0:zi1] - ifs_u10[zj0:zj1, zi0:zi1]
+    z_dv = bc_v10[zj0:zj1, zi0:zi1] - ifs_v10[zj0:zj1, zi0:zi1]
+    z_dspd = bc_spd[zj0:zj1, zi0:zi1] - ifs_spd[zj0:zj1, zi0:zi1]
 
     # West-East 500 m topographic cross-section A -> B (lat = -22.9494, 93 native 500 m pixels = 46.3 km)
     # Slices Pedra Branca -> Jacarepagua Valley -> Tijuca Massif -> Guanabara Bay
@@ -616,59 +617,72 @@ def render_fig4() -> None:
     panel_label(ax_g, "g", x=-0.12, y=1.03)
 
     # ------------------------------------------------------------------
-    # Panel h: Ultra-Crisp Native 500 m Grid Zoom (13 x 20 = 260 big cells!)
-    # 6.5 x 10.0 km over Tijuca Massif (874 m) -> Lagoa -> Ipanema, step = 1
+    # Panel h: Pure 500 m Orographic Wind Perturbation (BC 500 m - IFS 0.25°)
+    # 16 x 24 exact 500 m cells (8.0 x 12.0 km) over Tijuca Massif (874 m),
+    # Barra Gap jet & Leeward Wake. Raw 0.25° IFS = 0 (flat white, zero arrows).
     # ------------------------------------------------------------------
+    norm_h = TwoSlopeNorm(vmin=-0.58, vcenter=0.0, vmax=0.98)
     im_h = ax_h.imshow(
-        z_bc_spd, origin="lower", extent=z_extent, cmap="viridis",
-        vmin=wind_vmin, vmax=wind_vmax, interpolation="nearest", rasterized=True, zorder=1,
+        z_dspd, origin="lower", extent=z_extent, cmap="RdBu_r",
+        norm=norm_h, interpolation="nearest", rasterized=True, zorder=1,
+    )
+    # Subtle 3D relief hillshade so the 874 m massif physically pops under the wake!
+    ls = LightSource(azdeg=315, altdeg=35)
+    z_hs = ls.hillshade(z_elev, vert_exag=4.0, dx=500.0, dy=500.0)
+    ax_h.imshow(
+        z_hs, origin="lower", extent=z_extent, cmap="gray",
+        vmin=0.0, vmax=1.0, alpha=0.22, interpolation="bilinear", rasterized=True, zorder=2,
     )
     # Explicit 500 m x 500 m grid cell squares
     x_edges = np.linspace(z_extent[0], z_extent[1], len(z_lons) + 1)
     y_edges = np.linspace(z_extent[2], z_extent[3], len(z_lats) + 1)
     for xe in x_edges:
-        ax_h.axvline(xe, color="white", lw=0.28, alpha=0.45, zorder=2)
+        ax_h.axvline(xe, color="#334155", lw=0.24, alpha=0.35, zorder=3)
     for ye in y_edges:
-        ax_h.axhline(ye, color="white", lw=0.28, alpha=0.45, zorder=2)
+        ax_h.axhline(ye, color="#334155", lw=0.24, alpha=0.35, zorder=3)
 
-    # Clean, non-crowded step=1 wind vectors sized to fit strictly inside EVERY 500 m cell!
+    # Bold step=1 orographic perturbation vectors Δv = v_500m - v_IFS inside EVERY 500 m cell!
     zgx, zgy = np.meshgrid(z_lons, z_lats)
     qu_h = ax_h.quiver(
-        zgx, zgy, z_bc_u, z_bc_v,
-        color="white", pivot="mid", scale=74.0, width=0.0044,
-        headwidth=3.8, headlength=4.0, headaxislength=3.5, alpha=0.96, zorder=5,
+        zgx, zgy, z_du, z_dv,
+        color="#0F172A", pivot="mid", scale=22.5, width=0.0044,
+        headwidth=3.6, headlength=3.8, headaxislength=3.3, alpha=0.96, zorder=5,
     )
-    qu_h.set_path_effects([pe.withStroke(linewidth=0.95, foreground="#0F172A", alpha=0.85)])
+    qu_h.set_path_effects([pe.withStroke(linewidth=0.95, foreground="white", alpha=0.88)])
 
-    ax_h.contour(z_lons, z_lats, z_land, levels=[0.5], colors=["#0F172A"], linewidths=0.80, zorder=4)
-    ax_h.contour(z_lons, z_lats, z_elev, levels=[200.0, 400.0, 600.0],
-                 colors=["#F8FAFC"], linestyles=[":", "--", "-"],
-                 linewidths=[0.45, 0.55, 0.65], alpha=0.85, zorder=4)
+    ax_h.contour(z_lons, z_lats, z_land, levels=[0.5], colors=["#0F172A"], linewidths=0.85, zorder=4)
+    ax_h.contour(z_lons, z_lats, z_elev, levels=[200.0, 400.0, 600.0, 800.0],
+                 colors=["#1E293B"], linestyles=[":", "--", "-", "-"],
+                 linewidths=[0.42, 0.55, 0.70, 0.85], alpha=0.82, zorder=4)
 
-    for txt, lx, ly in [("Tijuca (874 m)", -43.285, -22.958), ("Lagoa", -43.214, -22.971)]:
+    for txt, lx, ly, col_e in [
+        ("Tijuca (874 m)", -43.289, -22.969, "#334155"),
+        ("Lee wake", -43.255, -22.942, "#1D4ED8"),
+        ("Gap jet", -43.318, -22.944, "#B91C1C"),
+    ]:
         ax_h.text(
-            lx, ly, txt, fontsize=4.3, fontweight="bold", color="#0F172A",
+            lx, ly, txt, fontsize=4.15, fontweight="bold", color=col_e,
             ha="center", va="center", zorder=8,
-            bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="#334155", lw=0.35, alpha=0.88),
+            bbox=dict(boxstyle="round,pad=0.11", fc="white", ec=col_e, lw=0.38, alpha=0.90),
         )
 
     # Explicit 2 km scale bar subdivided into four 500 m cells
     km2_deg = 2.0 / (111.32 * np.cos(np.deg2rad(abs(mean_lat))))
     m500_deg = km2_deg / 4.0
-    zsb_x0, zsb_y0 = z_extent[0] + 0.0045, z_extent[2] + 0.0052
-    box_w = max(km2_deg + 0.010, 0.036)
+    zsb_x0, zsb_y0 = z_extent[0] + 0.0048, z_extent[2] + 0.0056
+    box_w = max(km2_deg + 0.011, 0.039)
     ax_h.add_patch(plt.Rectangle(
-        (zsb_x0 - 0.0025, zsb_y0 - 0.0026), box_w, 0.0112,
-        facecolor="white", alpha=0.92, edgecolor="#475569", lw=0.35, zorder=8,
+        (zsb_x0 - 0.0025, zsb_y0 - 0.0028), box_w, 0.0124,
+        facecolor="white", alpha=0.93, edgecolor="#475569", lw=0.35, zorder=8,
     ))
     bar_x0 = zsb_x0 + 0.5 * (box_w - 0.005 - km2_deg)
     ax_h.plot([bar_x0, bar_x0 + km2_deg], [zsb_y0, zsb_y0], color="#0F172A", lw=1.25, zorder=9)
     for k_t in range(5):
         xt = bar_x0 + k_t * m500_deg
-        th_t = 0.0015 if k_t in (0, 2, 4) else 0.0009
+        th_t = 0.0017 if k_t in (0, 2, 4) else 0.0010
         ax_h.plot([xt, xt], [zsb_y0 - th_t, zsb_y0 + th_t], color="#0F172A", lw=0.7, zorder=9)
-    ax_h.text(zsb_x0 - 0.0025 + 0.5 * box_w, zsb_y0 + 0.0020, "2 km (4 × 500 m)",
-              ha="center", va="bottom", fontsize=4.35, fontweight="bold", color="#0F172A", zorder=9)
+    ax_h.text(zsb_x0 - 0.0025 + 0.5 * box_w, zsb_y0 + 0.0023, "2 km (4 × 500 m)",
+              ha="center", va="bottom", fontsize=4.25, fontweight="bold", color="#0F172A", zorder=9)
 
     ax_h.set_aspect(aspect)
     ax_h.set_xlim(z_extent[0], z_extent[1])
@@ -677,19 +691,19 @@ def render_fig4() -> None:
         ax_h.spines[sp].set_visible(True)
         ax_h.spines[sp].set_linewidth(0.80)
         ax_h.spines[sp].set_edgecolor("#B91C1C")
-    ax_h.set_xticks([-43.30, -43.27, -43.24, -43.21])
-    ax_h.set_yticks([-23.00, -22.97, -22.95])
-    ax_h.set_xticklabels(["43.30°W", "43.27°W", "43.24°W", "43.21°W"], fontsize=4.9)
-    ax_h.set_yticklabels(["23.00°S", "22.97°S", "22.95°S"], fontsize=4.9)
+    ax_h.set_xticks([-43.32, -43.29, -43.26, -43.23])
+    ax_h.set_yticks([-23.00, -22.97, -22.94])
+    ax_h.set_xticklabels(["43.32°W", "43.29°W", "43.26°W", "43.23°W"], fontsize=4.85)
+    ax_h.set_yticklabels(["23.00°S", "22.97°S", "22.94°S"], fontsize=4.85)
     ax_h.tick_params(length=2.0, width=0.5, pad=1.5)
-    ax_h.set_title("Native 500 m zoom: 13 × 20 cells, 1 vector / cell (6.5 × 10 km)",
-                   loc="left", fontsize=5.30, pad=3.0)
+    ax_h.set_title("500 m orographic Δwind (BC − IFS; 16 × 24 cells, 8 × 12 km)",
+                   loc="left", fontsize=5.15, pad=3.0)
     panel_label(ax_h, "h", x=-0.12, y=1.03)
 
     cb_h = fig.colorbar(im_h, cax=cax_h, extend="both")
-    cb_h.set_label("10 m wind (m s$^{-1}$) [h]", fontsize=5.2, labelpad=2.5)
-    cb_h.set_ticks([1.5, 2.0, 2.5, 3.0, 3.4])
-    cb_h.ax.tick_params(labelsize=4.9, width=0.5, length=1.8, pad=1.6)
+    cb_h.set_label("Δ10 m speed (BC − IFS, m s$^{-1}$)", fontsize=4.9, labelpad=2.2)
+    cb_h.set_ticks([-0.5, -0.25, 0.0, 0.4, 0.8])
+    cb_h.ax.tick_params(labelsize=4.75, width=0.5, length=1.8, pad=1.5)
     cb_h.outline.set_linewidth(0.5)
 
     save_nature_fig(fig, "fig4", pad_inches=0.035)
