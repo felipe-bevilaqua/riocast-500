@@ -1,0 +1,41 @@
+&share
+ wrf_core = 'ARW',
+ max_dom = {max_dom},
+ start_date = {start_dates},
+ end_date   = {end_dates},
+ interval_seconds = {interval_seconds},
+ io_form_geogrid = 2,
+ opt_output_from_geogrid_path = '{geog_out_dir}',
+/
+
+&geogrid
+ parent_id         = {parent_id},
+ parent_grid_ratio = {parent_grid_ratio},
+ i_parent_start    = {i_parent_start},
+ j_parent_start    = {j_parent_start},
+ e_we              = {e_we},
+ e_sn              = {e_sn},
+ geog_data_res     = {geog_data_res},
+ dx = 9000,
+ dy = 9000,
+ map_proj = 'mercator',
+ ref_lat   = -22.87,
+ ref_lon   = -43.38,
+ truelat1  = -22.87,
+ truelat2  = 0.0,
+ stand_lon = -43.38,
+ geog_data_path = '{geog_data_path}',
+ opt_geogrid_tbl_path = '{geogrid_tbl_path}',
+/
+
+&ungrib
+ out_format = 'WPS',
+ prefix = 'FILE',
+/
+
+&metgrid
+ fg_name = 'FILE',
+ io_form_metgrid = 2,
+ opt_output_from_metgrid_path = '{met_out_dir}',
+ opt_metgrid_tbl_path = '{metgrid_tbl_path}',
+/
